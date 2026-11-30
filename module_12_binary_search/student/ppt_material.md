@@ -1,31 +1,73 @@
-# Module 13 Concept Slides — 탐색, 정렬, 통합
+# 자료구조 - 요약
 
-Use each scene for prediction before showing the result. 학생의 첫 답을 보관하고 다음 상태를 보여 준다. Keep the same six records throughout.
+14주차 – 이진 탐색 트리 컨셉
 
-## 1. Which position contains the first 17? / 첫 17은 어디에 있을까?
+## 목차
 
-Show `[31,23,17,8,17,42]` with indices 0..5. Ask for the first position without rearranging. Reveal comparisons 31,23,17 and index 2. Missing 99 checks all six. 탐색은 원본을 바꾸지 않는다.
+- 배열에서 데이터 찾기
+- 범위를 반씩 나눠가며 찾기
+- 이진 탐색 트리
+- 이진 탐색 트리 만들기
+- 이진 탐색 트리에서 찾기
+- 이진 탐색 트리에 노드를 추가하거나 삭제하기
+- 이진 탐색 트리에 추가하기
+- 이진 탐색 트리에서 노드 삭제하기
 
-## 2. What lets us discard half? / 절반을 제외하려면 무엇이 필요할까?
+## 배열에서 데이터 찾기
 
-Compare the unordered array with `[8,17,17,23,31,42]`. A middle comparison is useful only under the order rule. Trace `[0,6) → [0,3) → [0,1) → [1,1)`. Equality keeps the left candidates. The final check returns 1. 정렬 전 위치 2와 정렬 후 위치 1을 구분한다.
+- 배열에 저장된 처음 데이터를 확인한다.
+- 다음 데이터를 확인한다. 
+- 마지막 데이터까지 확인한다.
+- 데이터를 찾았으면 종료한다. 
 
-## 3. How does one ordered prefix grow? / 정렬된 앞부분을 어떻게 늘릴까?
+## 범위를 반씩 나눠가며 찾기
 
-Reveal insertion passes one at a time: saved keys 23,17A,8,17B,42; shifts 1,2,3,2,0. Save before shifting. Strictly larger values move; equal A stays before B. 총 오른쪽 이동은 8번이다.
+- 배열이 오름차순으로 정렬되어 있을 경우, 가운데에 있는 데이터를 확인하면 범위를 반씩 좁혀갈 수 있다.
+- 가운데에 있는 데이터가 찾는 데이터보다 더 크면, 그 뒤에는 모두 더 크므로 찾을 필요가 없다. 
+- 가운데에 있는 데이터가 찾는 데이터보다 더 작으면, 그 앞에는 모두 더 작으므로 찾을 필요가 없다. 
 
-## 4. How do two ordered ranges become one? / 정렬한 두 구간을 어떻게 합칠까?
+## 이진 탐색 트리
 
-Show `[17A,23,31]` and `[8,17B,42]`. Compare unused heads, write scratch, then copy back. Reveal 8,17A,17B,23,31,42. Equal keys choose left. 버퍼는 값 배열과 겹치지 않는 호출자 소유 저장 공간이다.
+- 노드의 왼쪽 서브 트리는 모든 노드의 데이터가 현재 노드보다 더 작고, 오른쪽 서브 트리는 모든 노드의 데이터가 현재 노드보다 더 크다. 
+- 데이터를 찾을 때, 더 작으면 왼쪽 서브 트리에서 찾고, 더 크면 오른쪽 서브 트리에서 찾는다. 
+- inorder는 왼쪽 서브 트리, 노드, 오른쪽 서브 트리 순서로 방문하므로 작은 데이터부터 오름차순으로 방문된다.
+- 트리의 루트는 전체 범위를 루트의 데이터를 기준으로 왼쪽과 오른쪽 범위로 나눠서 자식에게 맡긴다. 마찬가지로 각 노드는 주어진 범위를 자신의 데이터를 기준으로 왼쪽과 오른쪽 범위로 나눠서 자식에게 맡긴다. 따라서 트리에 없는 데이터는 비어 있는 자식 자리 중 하나의 범위에 들어간다.
+- 정렬된 배열에 데이터를 추가하면 그보다 큰 데이터를 모두 한 칸씩 옮겨야 하지만, 트리에서는 리프로 저장하면 된다.
+- 같은 데이터는 한 번만 저장하기로 한다.
 
-## 5. Does faster lookup repay preparation? / 준비 비용을 회수할 수 있을까?
+## 이진 탐색 트리 만들기
 
-Contrast one query with many queries on an unchanged snapshot. Separate preparation, query, update, and storage. Binary search does three interval decisions plus a final equality here; original linear search finds 17 after three comparisons. 작은 한 사례에서 이진 탐색이 반드시 적게 일하지는 않는다.
+- 범위를 반씩 나눠서 찾는 과정을 그대로 트리로 만든다. 
+- 전체 범위의 가운데를 루트로 만든다. 
+- 왼쪽 범위의 가운데를 왼쪽 자식으로 만든다.
+- 오른쪽 범위의 가운데를 오른쪽 자식으로 만든다.
+- 나뉜 범위마다 반복하고, 범위에 데이터가 없으면 종료한다. 
 
-## 6. Which request does each structure answer? / 구조마다 어떤 요청에 답할까?
+## 이진 탐색 트리에서 찾기
 
-Compare ArrayList indexed access/scan, known-predecessor list updates, hash exact lookup, AVL ordered updates, heap minimum, and BFS/DFS/Dijkstra scheduling. Give assumptions with each cost. A heap does not answer arbitrary-key lookup at its root. 연결 리스트의 가운데 이동 비용도 센다.
+- 루트를 확인한다. 
+- 찾는 데이터가 더 작으면 왼쪽 자식에서 반복한다.
+- 찾는 데이터가 더 크면 오른쪽 자식에서 반복한다. 
+- 데이터를 찾았거나 반복할 자식이 비어 있으면 종료한다. 
 
-## 7. What carries into Module 14? / 14장으로 무엇을 가져갈까?
+## 이진 탐색 트리에 노드를 추가하거나 삭제하기
 
-Ordered edge candidates need sorting and tie rules. Sorting does not decide whether two vertices are already connected. Module 14 introduces that decision and supplies its edge sorter. No DSU implementation is assigned in this lesson.
+- 이진 탐색 트리가 만들어진 뒤에도 노드를 추가하거나 삭제할 수 있다.
+- 추가나 삭제를 여러 번 하다가 트리가 기울어지면 탐색 속도가 느려진다. 
+- 비어 있는 이진 탐색 트리에 정렬된 데이터를 차례로 추가하면 트리가 한 줄로 이어져서, 배열을 처음부터 확인하는 것과 같아진다.
+
+## 이진 탐색 트리에 추가하기
+
+- 데이터가 어느 비어 있는 자식에게 할당된 범위 안에 있는지 찾아서 추가하면 된다.
+- 먼저 트리에서 데이터를 찾는다.
+- 데이터가 있으면 추가하지 않는다.
+- 데이터가 없으면 찾기가 끝난 비어 있는 자리에 추가한다.
+
+## 이진 탐색 트리에서 노드 삭제하기
+
+- 리프 노드는 부모 노드에서 연결을 끊으면 된다.
+- 자식 노드가 하나면, 부모 노드에 자식을 연결한다.
+- 자식 노드가 두 개면, 정렬 순서에서 바로 다음 노드의 데이터로 바꿔준다. 
+- 바로 다음 노드는 오른쪽 서브 트리의 가장 왼쪽에 있다. 
+- 바로 다음 노드는 가장 왼쪽에 있어서 왼쪽 자식이 없다. 오른쪽 자식의 유무에 따라 위의 방법으로 제거한다. 
+- 루트를 삭제할 때 자식이 없거나 하나만 있으면, 부모가 없으므로 비어 있는 트리가 되거나 자식이 루트가 된다. 자식이 둘이면 데이터만 바뀌므로 루트는 그대로 남는다.

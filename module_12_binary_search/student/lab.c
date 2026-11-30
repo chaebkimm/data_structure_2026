@@ -77,6 +77,12 @@ int new_node(int val, int l, int r) {
  * left subtree, and the elements after it form the right subtree.
  * Returns the index of the subtree's root, or -1 for an empty range.
  *
+ * Requires:
+ *   - arr[low..high] is strictly increasing (sorted, no duplicates).
+ *     A repeated value would get two nodes.
+ *   - nodes[] has a free slot for every element in the range. With fewer,
+ *     the build returns -1 and uses up the slots that were left.
+ *
  * Children are created before their parent (post-order), so the root of
  * the whole tree is the last node created. Keep the returned index:
  *     int root = convert_bst(front, rear);
@@ -97,7 +103,7 @@ int convert_bst(int low, int high) {
  * Time: O(h), where h is the height of the tree.
  */
 int bst_search(int i, int val) {
-    while (i != -1) {                 // stop after stepping past a leaf
+    while (i != -1) {                 // stop after stepping into an empty child slot
         if (val == nodes[i].data) {
             return i;
         } else if (val < nodes[i].data) {

@@ -1,36 +1,40 @@
-# Instructor Plan — Module 13: Searching, Sorting, and Consolidation
+# Module 12 Instructor Plan — Binary Search and Binary Search Trees
 
-Use the complete [lab.c](../student/lab.c), [English textbook](../student/textbook.md) or [Korean textbook](../student/textbook_korean.md), [workbook](../student/class_material.md), [concept slides](../student/ppt_material.md), and [lab slides](../student/ppt_lab_material.md). This lesson has one 180-minute budget and one submission. Students trace/test supplied code and justify choices rather than implement four new algorithms from scratch.
+Arrange six numbered cards in the order 1, 3, 5, 7, 9, 11. Ask, “When you turn over the middle card, what lets you rule out several other positions?” Keep the same keys on the board as students move from array positions to tree links.
 
 ## Before class
 
-Run `make -C code` from the module root. Prepare six indexed cards 31,23,17A,8,17B,42. Labels A/B identify equal records only on paper; the C lab stores integers. Prepare independent value copies, a six-slot scratch area, and a workload table with preparation/query/update/order/space columns. Preserve predictions before showing results. Accept structured text or oral explanation instead of drawings.
+From the Module 12 directory, run `make -C code core student-tests`. Prepare a second row with twelve blank node slots and space for each slot's key, left child index, and right child index. Keep this row separate from the six indexed array cards. Open the [concept slides](../student/ppt_material.md), [lab slides](../student/ppt_lab_material.md), and [C source](../student/lab.c). Students record predictions in the [workbook](../student/class_material.md) before checking them against the [lab](../student/lab.md). The textbook is available in [English](../student/textbook.md) and [Korean](../student/textbook_korean.md).
 
-## 180-minute sequence
+## 180-minute schedule
 
-| Activity | Minutes | Required evidence |
-| --- | ---: | --- |
-| Retrieval and linear/binary first-match search | 35 | Original index 2, sorted index 1, half-open interval trace and final check |
-| Insertion and merge sorting | 55 | Five ordered prefixes, eight shifts, split/merge/scratch trace, equal-record stability reasoning |
-| Build and focused tests | 25 | Supplied core plus three original search/sorting/boundary groups, predicted/observed output |
-| Consolidation and workload selection | 45 | Six scenarios comparing preparation/query/update/order/storage and a justified alternative |
-| Correction and single submission | 20 | Concrete counts, one preserved correction, complete evidence checklist, Module 14 ordering transfer |
-| **Total** | **180** | |
+| Minutes elapsed | Duration | Activity | Workbook evidence |
+| --- | ---: | --- | --- |
+| 0–45 | 45 min | Trace linear and binary searches on the active array | Array visits, inclusive intervals, miss for 0 |
+| 45–105 | 60 min | Build the BST and trace search and insertion | Labeled nodes, child links, return indices, node counts |
+| 105–140 | 35 min | Compare two shapes and discuss deletion | Inorder traversals and search counts for 11 |
+| 140–180 | 40 min | Write and run original tests, then assemble one submission | Predictions, output, explanation of one result |
 
-Use a five-minute individual pause near the end of the search/sorting work. Its time is included above. Ask exactly three targets: (1) the next binary range on equality and the final check; (2) the 17A/17B insertion/merge choice and why integer output alone is insufficient; (3) one query versus many fixed-snapshot queries including preparation. Preserve answers before calibration. Do not add another pause or submission outside the budget.
+### 0–45 minutes · What can one comparison eliminate?
 
-## Which question starts the lesson?
+- **0–10.** Mark `front = 0` and `rear = 5`. Ask students to point to each card visited by `linear_search(7)` and `linear_search(8)`. Count four visits for the hit and six for the miss. Ask why an unused slot containing 0 cannot satisfy a search.
+- **10–28.** Use the binary-search code slide. Before each reveal, have students name the inclusive bounds and the lower midpoint. Searching for 7 reads 5, 9, 7 and returns array index 3. At each unequal comparison, ask which candidate indices remain.
+- **28–40.** Have pairs trace 8. At bounds `[3, 3]` they must still inspect one value. Reading 7 moves `low` to 4 with `high` at 3, ending the search. Ask students to identify the statement that makes each interval shorter.
+- **40–45.** Give students a five-minute individual pause before group discussion. Ask them to write which range remains after probing 9 for target 8, which comparison empties it, and why no padding zero can be returned. Keep the initial answers for their final reflection.
 
-Ask, “Where is the first 17 in these six records, and what would we have to change to exclude several candidate positions at once?” Start with the original input. Let students articulate the need for order before naming binary search. Do not present the sorted index as the original record's identity.
+### 45–105 minutes · Where do the children go?
 
-For insertion sort, ask what must be saved before larger values move. For merge sort, ask where output can be written without overwriting unread input. Reveal stable tie choices only after students predict the positions of A and B.
+- **45–65.** Ask the class to choose the root key from each range before assigning any node indices. Start with `nodes_size == 0`. Give one pair the left subtree and another pair the right. Have the left pair fill the pool first, then the right pair. Each pair allocates children before their parent. The node keys in slot order are 3, 1, 7, 11, 9, 5. Ask why the caller must keep the returned root index 5. Check the distinct-key and free-space requirements for conversion.
+- **65–82.** Start both searches at that root. For 7 and 8, visit keys 5, 9, 7. Ask students to point to the value 7 in each row on the board. Its array index is 3 and its node index is 2. The search for 8 ends at the empty right link of node 2. Read the six keys in inorder and ask which rule holds throughout each left and right subtree.
+- **82–105.** Predict the change made by `bst_add(root, 8)`. Add node 6, set `nodes[2].right` to 6, and search from the original root again. The tree search finds 8 while the array search still misses. Repeat the insertion and check that it returns 6 with seven occupied slots. Ask what would happen to a missing key if the pool were full and which saved index starts the next lookup.
 
-## Consolidation boundaries
+### 105–140 minutes · How much does the shape matter?
 
-Students use the [lab's six scenarios](../student/lab.md), not a new implementation project. For each, require a chosen method and a competing method with preparation, query, update, ordering, and storage assumptions. Retrieve fixed-array/list/hash/AVL/heap/frontier invariants. If using an existing capstone example, annotate its current workload and representation; do not assign a second integration build here. Module 14 retains DSU/MST teaching and the final integration checkpoint.
+- **105–125.** Start a new tree with an empty pool. Keep the first insertion's returned index as its root and insert the six original keys in ascending order. Put its drawing beside the original six-node conversion. Have students count the nodes visited when searching for 11. They visit 5, 9, 11 in the converted tree and all six keys in the chain. The edge heights are 2 and 5. Ask how both trees produce the same inorder list and why the worst search can visit `h + 1` nodes.
+- **125–140.** Use the deletion concept slide and three independent copies of the original six-node drawing. Ask which link changes if a leaf (3) is removed, then if a one-child node (1) is removed. Finally delete root key 5 by copying successor key 7 and removing its original node. Ask students to locate the successor before revealing the new root key. This is an oral or board exercise.
 
-A sorted linked list still pays to reach its middle. A heap answers minimum selection, not arbitrary-key lookup. Hash expected bounds need distribution assumptions; AVL logarithmic paths need maintained balance. BFS/DFS/Dijkstra answer relationship or path questions, not the same query as exact-key search. Treat those distinctions as the core consolidation evidence.
+### 140–180 minutes · What evidence checks each prediction?
 
-## Check and release
-
-Use the [answer key](answer_key.md) and [technical notes](technical_notes.md). Assess the [single rubric](../student/rubric.md). The [release packager](../release/prepare_student_release.py) excludes faculty files. Extract and run it before distribution. General-purpose sorting libraries, quicksort/radix/heap-sort implementation, record-valued sorting, and DSU/MST code are extension topics; none gates core credit.
+- **140–150.** Students draft one new case for an active array range, one for a tree search path or insertion link, and one for a boundary such as a singleton or full pool. Ask each student to write an expected index, link, or count before opening the [student test file](../code/tests/test_lab_student.c).
+- **150–170.** Students add their three checks and run `make -C code core student-tests` from the module directory. When a case depends on an earlier case, ask which globals it inherits. Set both active bounds for a new array fixture. Reset the pool for an independent tree and discard the old indices. Keep the actual output and investigate any mismatch against the recorded prediction.
+- **170–180.** Use the [evidence record](../student/evidence_template.md) to collect one submission. Students include the workbook traces, labeled trees or equivalent descriptions, insertion results, three original checks with test output, and one prediction confirmed or revised using a specific observation. Use the [rubric](../student/rubric.md) and [answer key](answer_key.md) to assess it. Close by asking why an array midpoint shortens the remaining interval while a child link can lead into a chain.

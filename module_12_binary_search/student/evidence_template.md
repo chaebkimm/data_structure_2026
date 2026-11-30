@@ -1,31 +1,22 @@
-# Module 13 Evidence Record
+# Module 12 Evidence Record — Binary Search and BSTs
 
-Name: ____________________  Date: ____________________
+Name ____________________    Date ____________________
 
-Keep initial predictions and add labeled corrections. Use the [lab](lab.md), [workbook](class_material.md), and [rubric](rubric.md) for one submission.
+Submit one record for the [lab](lab.md). Include your completed [workbook](class_material.md) or equivalent written, drawn, or spoken traces. If you have already recorded a prediction, trace, or result, give its page, section, or recording time here. Use the [rubric](rubric.md) to check your submission.
 
-## Search results and positions
+## Where to find my evidence
 
-Record original array, independent sorted copies, key, original first index, sorted first index, and miss result. Add the binary `(lo,hi,mid,value)` table, final check, invariants, and evidence that searches do not mutate input.
+| Work from the lab | Location in my submission |
+| --- | --- |
+| Array searches for 7 and 8, including the binary intervals and why a search for 0 misses | |
+| Labeled six-node tree, search paths for 7 and 8, and inorder keys | |
+| First and repeated insertion of 8, with the changed link, returned indices, node counts, and array and BST search results | |
+| Tree built by inserting the six keys in order, with both inorder traversals and the two visit counts for 11 | |
+| Three original cases for the active array range, a tree path or insertion link, and a boundary condition | |
+| One prediction confirmed or revised, with the observation that settled it | |
 
-## Sorting and equal records
+## Test output
 
-Record all five insertion prefixes and shift counts. Mark original 17A and 17B, show the final merge, and cite strict `>` and left-on-`<=` decisions. Explain what integer-only output cannot establish. Name the scratch buffer, its size, and why it cannot overlap values.
+After adding your cases to the [student test file](../code/tests/test_lab_student.c), paste the commands and actual output for `core` and `student-tests` here, or give their location in your submission.
 
-## Original checks
-
-| Group | Predicted result | Actual result | Claim and independent basis |
-| --- | --- | --- | --- |
-| Search/first duplicates/misses/input preservation | | | |
-| Both sorts/order and multiplicity | | | |
-| Empty/singleton/boundary/extreme/repeated calls | | | |
-
-Record compiler, command, diagnostics, and output. State `0<=n<=64` and the sorted-input/storage preconditions. Do not present invalid unchecked calls as checked rejections.
-
-## Workload selection
-
-For every lab scenario record preparation cost, query/update costs with assumptions, required ordering/storage, chosen method, and one competing method. Distinguish exact lookup, minimum selection, known-predecessor mutation, and graph traversal. Connect ordered candidates to Module 14 without assuming DSU.
-
-## Count and correct
-
-Record three original linear comparisons for key 17; three binary interval decisions plus the final equality after sorting; eight insertion shifts; merge workspace and recursion. Choose one incorrect initial claim, preserve it, and explain the correction. Confirm one complete artifact, not separate search/sort/consolidation submissions.
+Commands and output or location ____________________

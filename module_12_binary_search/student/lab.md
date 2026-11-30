@@ -1,68 +1,53 @@
-# Module 13 Lab — Searching, Sorting, and Consolidation
+# Module 12 Lab — Binary Search and Binary Search Trees
 
-Use the complete [lab.c](lab.c), [English textbook](textbook.md) or [Korean textbook](textbook_korean.md), and [workbook](class_material.md). Write predictions before running the code. Trace the supplied algorithms and add original tests; do not replace the lesson with four from-scratch implementations. Submit one artifact.
+Trace the same search through a sorted array and a binary search tree (BST). Then insert a missing key and check which data structure changed. Use the supplied [C source](lab.c), [concept slides](ppt_material.md), and [lab slides](ppt_lab_material.md).
 
-## 1. Which array does the returned index describe?
+## 1. Find 7 and 8 in the array
 
-Keep the original values `[31,23,17,8,17,42]`. Predict `linear_search(values,6,17)` and a search for 99. Expected results are 2 and `-1`; input is unchanged. Copy the array independently for the two sorts.
+The array has capacity 12. The active range is `arr[front..rear]`, including both endpoints. Initially it contains six keys.
 
-After sorting, trace `binary_search_first` for 17 using half-open `[lo,hi)`. Record `(0,6,3)`, `(0,3,1)`, `(0,1,0)`, then the final boundary 1. Explain why equality changes `hi` rather than immediately returning. The sorted first position is 1. Distinguish original and sorted positions. Test a missing key below, between, and above stored keys.
+| Array index | 0 | 1 | 2 | 3 | 4 | 5 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Key | 1 | 3 | 5 | 7 | 9 | 11 |
 
-## 2. Which values move, and which equal record stays first?
+Predict the results of `linear_search(7)` and `binary_search(7)`. For the linear search, list the keys visited. For the binary search, record `low`, `high`, `mid`, and `arr[mid]` at each step. Both functions return an index into `arr` on success. Binary search requires ascending input and returns as soon as its midpoint matches.
 
-Predict all five insertion passes. The right-shift counts are 1, 2, 3, 2, 0: eight total. State that writes of the saved keys and bounds checks are separate work. Tag the original equal records as 17A at index 2 and 17B at index 4. Explain why strict `>` keeps A before B.
+Repeat the trace for 8. Which update makes `low > high`? Check that both searches return `-1`. Explain why a search for 0 also returns `-1` even though the unused array slots contain zeros.
 
-Trace merge division into `[31,23,17A]` and `[8,17B,42]`. After the halves are ordered, trace merging `[17A,23,31]` with `[8,17B,42]`. State when `<=` chooses the left equal record. Show the temporary output before it is copied back. Use a writable six-integer scratch buffer distinct from both value copies.
+## 2. Build the tree and trace its links
 
-The code sorts integers. Matching sorted integers or a clean sanitizer run does not prove stability. Submit the tagged trace and cite the exact strict/equal comparison that preserves order. A record-valued stability experiment is optional, not another required implementation.
+Start with `nodes_size == 0` and save the result of `int root = convert_bst(front, rear);`. Conversion requires strictly increasing keys and one free slot in `nodes` per key. Each recursive call takes the lower midpoint, builds both subtrees, and then allocates their parent with `new_node`. An empty range returns `-1` and uses no slot.
 
-## 3. Which caller conditions are required?
+Draw the six nodes. Label each with **both** its key and its index in `nodes`. Write `-1` for each missing child. Check your drawing against these two observations:
 
-Use only `0<=n<=64`, valid active storage, and nondecreasing input for binary search. Merge scratch is a separate writable array of at least `n` integers with no overlap. Functions do not validate these conditions. Empty inputs access nothing and may use null pointers. A singleton needs no movement. Negative values, duplicates, `INT_MIN`, and `INT_MAX` are valid keys. Avoid comparing keys by subtraction in an independent comparator because signed subtraction can overflow.
+- The root key is 5. It occupies node slot 5 because the root is allocated last.
+- Searching for 7 visits keys 5, 9, and 7. The array searches return array index 3. `bst_search(root, 7)` returns node index 2, where `nodes[2].data == 7`.
 
-Do not run invalid-size, short-buffer, unsorted-binary-search, or overlapping-scratch calls as rejection tests. Describe their violated assumptions on paper. Preserve sentinel positions around active ranges to check that valid calls stay within their contract.
+Trace `bst_search(root, 8)` on your drawing. Mark the empty child link where the search stops. Read the keys in inorder (left subtree, node, right subtree) and compare them with the original array.
 
-## 4. How do we build and add useful checks?
+## 3. Insert at the link where the search stopped
 
-From the module root run:
+Predict the parent, side, and new node index for `bst_add(root, 8)`. With the six-node tree above, 8 becomes the right child of 7 in slot 6. Search again in both structures. The BST now contains 8, and the active array still contains its original six keys.
+
+Call `bst_add(root, 8)` a second time and record the returned index and `nodes_size`. A duplicate returns the existing node index without allocating a slot. When the pool is full, adding a missing key returns `-1` and leaves the links intact.
+
+For an independent experiment, start with a fresh pool and an empty root. Keep the index returned by the **first** insertion as the root. Later successful calls return the index of the inserted or existing key.
+
+```c
+int root = bst_add(-1, 1);
+int added = bst_add(root, 3);
+```
+
+Continue inserting 5, 7, 9, and 11 in that order. Count the nodes visited when searching for 11 in this tree and in the tree built by `convert_bst`. Explain how the two trees can have identical inorder traversals and different search costs.
+
+## 4. Run and extend the tests
+
+From the Module 12 directory, run both targets:
 
 ```sh
-make -C code core student-tests demo
+make -C code core student-tests
 ```
 
-Or compile the demonstration alone:
+In PowerShell, run `./code/build.ps1 -Target core` and `./code/build.ps1 -Target student`. Each test program includes `lab.c` and runs in its own process. Within a program, the array bounds and node pool are shared across test cases. Set up the bounds for each new array fixture and reset `nodes_size` to zero when starting an independent tree experiment. Discard root and node indices from the previous experiment when resetting the pool.
 
-```sh
-cc -std=c11 -Wall -Wextra -Wpedantic student/lab_driver.c -o /tmp/module13_demo
-/tmp/module13_demo
-```
-
-The demo prints:
-
-```text
-Original first index of 17: 2
-Sorted: 8 17 17 23 31 42
-Sorted first index of 17: 1
-PASS: canonical searches and both sorts
-```
-
-Add three original groups in `code/tests/test_lab_student.c`: search results/input preservation; both sorts/order and multiplicity; empty/singleton/boundary/repeated-call behavior. Each group must state a prediction and the claim it checks. Use an independent result, not a second copy of the implementation. The supplied core checks use `qsort` only as a value-order/multiplicity oracle, not as a stable-sort reference. Where supported, add `-fsanitize=address,undefined -fno-omit-frame-pointer` to the normal compiler flags.
-
-## 5. Which earlier method fits each workload?
-
-For each scenario, choose one method, give a competing method, and explain preparation, query, update, ordering, and storage costs. Do not implement another old structure.
-
-| Scenario | Required reasoning |
-| --- | --- |
-| One lookup in six unsorted records | Compare scanning with sorting first |
-| Many exact lookups on a fixed snapshot | Compare sorted array/binary search with hash buckets and preparation |
-| Frequent updates while retaining key order | Compare AVL maintenance with array shifts; state valid balance/distribution assumptions |
-| Change a sequence after a known predecessor | Distinguish local links from value search or random indexed access |
-| Repeated minimum selection | Explain why a heap root is useful and why arbitrary-key lookup differs |
-| Explore graph relationships | Compare FIFO BFS, Stack DFS, and cost-ordered Dijkstra; distinguish traversal from exact-key search |
-
-Connect ordered candidates to Module 14's supplied edge sorting. Do not assume DSU yet. Sorting keys or weights does not by itself establish graph connectivity.
-
-Include the [evidence record](evidence_template.md), tests/output, tagged tie trace, operation counts, selection explanations, and one corrected prediction. Follow the [rubric](rubric.md). One Week 13 submission contains all parts.
-
-PowerShell users can run `powershell -File code/build.ps1`; choose `-Target core`, `-Target student`, or `-Target demo`, and add `-Sanitize` where supported.
+Extend the [student tests](../code/tests/test_lab_student.c) with three predictions of your own. Use one for an active array range, one for a tree search path or insertion link, and one for a boundary case such as a singleton or a full pool. For each, record the input, expected index or link, and actual result. Submit the interval trace, labeled trees, search counts, test output, and one prediction you confirmed or corrected.

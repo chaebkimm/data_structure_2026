@@ -1,240 +1,145 @@
-# Chapter 13. Searching, Sorting, and Consolidation
+# Chapter 12. Binary Search and Binary Search Trees
 
-We have stored values in arrays, linked nodes, hash buckets, trees, and heaps. Now choose how to find a value and whether arranging the values first is worth the work. This chapter follows the complete [lab.c](lab.c). It prepares the ordered-edge comparison in Module 14 without assuming DSU.
+To find a data item, we need a way to decide where it could still be. In a sorted array, a comparison with the middle item rules out one side of the range. A binary search tree stores that split in its child links: smaller data to the left, larger data to the right. Following those links finds either the item or the place where it belongs, and a new item can be attached there without moving any other.
 
-[한국어 교재](textbook_korean.md) · [Class workbook](class_material.md) · [Concept slides](ppt_material.md) · [Lab slides](ppt_lab_material.md)
+## Thinking logically
 
-## Thinking Logically
+### How far do we have to look?
 
-### How do we find one value without changing the data?
+Start at the first active data item in the array and compare each data item with the target in turn. Return the index of the first match. If the last active data item is checked without a match, the target is absent. This linear search works whatever order the data are stored in, because it never skips data. That is also its cost: when the target is last or absent, we look at all the data.
 
-Suppose the values arrived in this order. We want the first position containing 17. The positions matter because two records have the same value.
+### Which positions can we rule out at once?
 
-```text
-index:   0   1   2  3   4   5
-value:  31  23  17  8  17  42
-```
+In an ascending array, all data before the middle are at most as large as the middle data item, and all data after it are at least as large. So if the target is larger than the middle data item, it is larger than everything before the middle as well, and the search continues strictly to the right. If it is smaller, the search continues strictly to the left. Equality ends the search immediately. Repeat this decision on the remaining range; when the range becomes empty, the target is absent.
 
-Read each position from the beginning and stop at the first match. This is the linear search already used in Chapter 1. Comparing 31, 23, and 17 returns index 2. A search for 99 checks all six values and returns `-1`. Searching does not reorder the input. An empty input also returns `-1` without reading a position.
+### What lets us choose a child the same way?
 
-### When can one comparison discard several positions?
+At every node of a binary search tree, all data in the left subtree are smaller than the node's own item, and all data in the right subtree are larger. The node plays the role of the middle item: one comparison either finds the target or selects the only subtree that could contain it. Because the ordering is strict, an equal item has no place in either subtree, so each distinct item is stored once.
 
-A comparison with 23 in the original array cannot tell us which side contains 17. The values have no ordering rule. If values increase from left to right, a value smaller than 17 cannot be a match, and neither can any earlier value. We can use the middle value to discard a whole interval. This method is binary search.
+### How do we build a balanced tree from a sorted array?
 
-Arrange the same six values into nondecreasing order: a value may equal its neighbor.
+Take a sorted array with no repeated items. Choose the middle item as the root. Use the data before it to build the left subtree and the data after it to build the right subtree, applying the same rule to each range. An empty range gives an empty subtree. At each split the two ranges differ in size by at most one, which keeps the tree balanced: no path from the root is longer than it has to be. A search in this tree makes the same comparisons as binary search in the array.
 
-```text
-index:   0   1   2   3   4   5
-value:   8  17  17  23  31  42
-```
+### Where does a tree search end?
 
-Keep a half-open interval `[lo, hi)`: `lo` belongs to the interval and `hi` does not. Positions before `lo` are smaller than the key. Positions at or after `hi` are at least the key. Initially `lo=0`, `hi=6`, so neither excluded region contains a position.
+Start at the root. On equality, return the current node's index. Otherwise follow the child selected by the comparison. An empty link ends an unsuccessful search, because every other subtree has already been ruled out; that empty link is also the one place where the target would belong.
 
-To find the first 17, compare the middle value with the key. On equality, keep searching to its left. Do not return immediately because another 17 may occur earlier.
+### Where should a new key go?
 
-| `lo`, `hi` before comparison | `mid` | Value | Change |
-| --- | ---: | ---: | --- |
-| 0, 6 | 3 | 23 | `hi=3` |
-| 0, 3 | 1 | 17 | `hi=1` |
-| 0, 1 | 0 | 8 | `lo=1` |
+Follow the search path and remember the parent at each step. If the key is present, return its existing node. If the path ends at an empty link, attach a new leaf there. In an empty tree, that leaf becomes the root. Attaching the leaf changes a single link. Inserting into the sorted array itself would require shifting each larger key to make room.
 
-At `lo==hi==1`, check that index 1 exists and contains 17. Return 1. This position belongs to the sorted array. The original first-match position was 2. Sorting changes positions; a position is not a permanent record identity. For 99 the interval closes at 6, so the final bound check returns `-1` without reading `sorted[6]`.
+### In what order can we read all the keys?
 
-The function requires already-sorted input. It neither checks nor creates that condition. Use `lo + (hi-lo)/2` to form the midpoint without adding two possibly large bounds. The current lab bounds the array at 64 values.
+Read the left subtree, visit the node, then read the right subtree. Applying this order recursively visits every smaller key before its parent and every larger key after it. The result is ascending order. This is inorder traversal.
 
-### How can we grow an already-ordered beginning?
+### How do we remove a node with at most one child?
 
-Binary search needs ordered data. Copying a value into its final location without preserving the displaced values would lose data. Instead, keep the beginning ordered and insert the next value into that beginning. Save the next value, move larger earlier values one place right, then write the saved value into the gap. This is insertion sort.
+Clear the incoming link when removing a leaf. When the node has one child, redirect the incoming link to that child. Every key under the child already fits the range inherited from the removed node. If the removed node was the root, the child becomes the root. Removing the only node leaves an empty tree.
 
-| Saved next value | Array after insertion | Right shifts in this pass |
-| ---: | --- | ---: |
-| 23 | 23, 31, 17, 8, 17, 42 | 1 |
-| 17 | 17, 23, 31, 8, 17, 42 | 2 |
-| 8 | 8, 17, 23, 31, 17, 42 | 3 |
-| 17 | 8, 17, 17, 23, 31, 42 | 2 |
-| 42 | 8, 17, 17, 23, 31, 42 | 0 |
+### Which key can replace a node with two children?
 
-The original two 17 records can be labeled 17A at index 2 and 17B at index 4 on paper. The loop moves a value only when it is strictly larger than the saved value. It leaves 17A before 17B. Preserving equal records' original relative order is stability. Plain integer output hides their identities, so seeing two equal integers in the result does not prove stability.
+Take the smallest key in the right subtree, found by following left links from that subtree's root. It is the inorder successor. Copy its key into the node being removed, then remove the successor from its old position. The successor has no left child, so its right child, if present, can take its place. The replacement key is larger than the entire left subtree and smaller than every key remaining on the right.
 
-### How can we order larger inputs without repeatedly shifting long prefixes?
+## Calculating efficiency
 
-When each new value belongs near the beginning, insertion sort moves many earlier values again. We can divide the input into two smaller ranges, order each, then combine their already-ordered beginnings. This is merge sort. A range of zero or one value already satisfies the order rule.
+### How much work does it take to search an array?
 
-Split the same six records into `[31,23,17A]` and `[8,17B,42]`. After recursively ordering them, the halves are `[17A,23,31]` and `[8,17B,42]`. Compare their first unused values. Copy 8 from the right half. When both next values equal 17, copy 17A from the left half first. Continue to produce `[8,17A,17B,23,31,42]`.
+Linear search can inspect all n active entries. Its worst-case work grows linearly with n. Each unequal comparison in binary search leaves at most half the previous range, so its worst-case work grows logarithmically. Both searches keep only a fixed number of indices.
 
-Write the merged range into a separate temporary array, then copy that range back. The temporary space is called a scratch buffer. Reuse the same buffer across all recursive calls. The caller supplies at least `n` writable integers that do not overlap the values array. No function calls `malloc` or `free`. Choosing the left half on equality, combined with the stable smaller sorts, preserves equal records' order.
+### What determines the length of a tree search?
 
-### Which earlier structure fits the workload?
+Search and insertion follow one path. In a nonempty tree of edge height h, either operation visits at most h + 1 existing nodes. A balanced tree has logarithmic height. Insertion preserves key order but does not restore balance. A tree with only one child at each internal node has linear height. Attaching a leaf takes constant work once its parent is known.
 
-A faster search in an ordered array has a preparation cost. Sorting before one small lookup can cost more work than scanning once. Many lookups on one unchanged snapshot can share that preparation. Changing the snapshot may require maintaining its order or sorting again.
+### What does it cost to build and store the tree?
 
-For each request, state what must be found, how often values change, what order is needed, and what storage is available. Then choose a method.
-
-| Request | Candidate | Reason to check |
-| --- | --- | --- |
-| One lookup in a short unsorted snapshot | Linear scan | No sorting or index preparation |
-| Many lookups in one unchanged ordered snapshot | Binary search | Middle positions are directly accessible |
-| Insert/remove after a known list predecessor | Linked nodes | Local links change without shifting values |
-| Repeated exact-key lookup with suitable hash distribution | Hash buckets | Search only the selected chain; inspect collisions and capacity |
-| Maintain ordered keys while updating | AVL tree | Balance keeps search/update paths short |
-| Repeatedly select the smallest pending item | Min-heap | The root answers the minimum request, not arbitrary-key lookup |
-| Process graph work by arrival order or minimum cost | BFS queue or Dijkstra heap | Scheduling rule follows the graph question |
-
-A linked list does not gain array-style binary-search cost merely because its values are ordered: finding the middle by following links costs work. A heap is not a sorted array and does not put every smaller key to the left of every larger key. A traversal processes relationships; an exact-key search asks a different question.
-
-Module 14 will consider graph edges in increasing weight order. This chapter explains what that ordering costs and why equal weights need a clear tie rule. The supplied Module 14 edge sorter remains supplied; its connectivity decision is taught there.
-
-## Calculating Efficiency
-
-### What do the six values actually cost?
-
-Linear search for 17 reads three keys in the original array. The binary trace makes three interval decisions and one final equality check after sorting. It does not beat that particular three-comparison linear search. A miss in the original array checks all six keys. Keep preparation and query work separate.
-
-Insertion sort makes eight right shifts for the canonical input. Its five passes also write each saved key into the final gap. The loop makes ten value comparisons, counting a failed value comparison when one is reached; bounds checks are separate. Already-ordered data needs no shifts. Reverse order can require `1+2+...+(n-1)` shifts, so worst-case work grows as `O(n^2)`. Best-case work is `O(n)`; additional local storage is `O(1)`.
-
-### Why does halving change growth?
-
-A binary-search decision leaves at most about half the candidate positions. Repeated halving takes `O(log(n+1))` decisions. The extra final bound/equality check takes fixed work. Search reserves only a few indices, so its extra space is `O(1)`. Linear search can inspect all `n` positions: `O(n)` work and `O(1)` extra space.
-
-Merge sort divides until ranges contain at most one item. Each merge level copies a total proportional to `n` values, and the number of division levels grows logarithmically. For `n>=2`, sorting takes `O(n log n)` work. The reusable scratch holds `n` integers and recursion uses `O(log n)` active calls, so additional space is `O(n)`. Empty/singleton inputs take fixed work and need no element reads or scratch writes.
-
-### How do preparation and updates change the choice?
-
-For `q` queries on an unchanged snapshot, linear scans can require `O(q*n)` work. Merge sorting once and then using binary search requires `O(n log n + q log(n+1))` for `n>=2`. Constants, early matches, and update work still matter. An array insertion may shift `O(n)` values. Do not state that sorting is always worthwhile.
-
-A balanced AVL tree supports generalized search/update in `O(log(n+1))`. A hash table with `b` buckets has expected chain-search work `O(1+n/b)` under suitable distribution and worst-case `O(n)`. A min-heap exposes its minimum in `O(1)` and removes it in `O(log n)`; arbitrary-key search can take `O(n)`. These are generalized workload comparisons. Earlier fixed-capacity labs still have their own capacities and input contracts.
+Midpoint construction allocates one node per key, so building a tree of n keys takes linear time and occupies n node slots. The balanced splits give logarithmic recursion depth. The input array and node pool each reserve fixed capacity. Iterative search and insertion use constant working space in addition to those arrays.
 
 ## Glossary
 
-The names below describe the operations and conditions already traced.
+### Linear search
 
-| Term | Meaning here |
-| --- | --- |
-| linear search | Inspect positions in order until the first match or the end |
-| first match | The smallest matching index in the array being searched |
-| nondecreasing order | Each value is no smaller than its predecessor; duplicates are allowed |
-| binary search | Repeatedly narrow an ordered candidate interval |
-| half-open range | `[lo,hi)` includes `lo` and excludes `hi` |
-| insertion sort | Insert each next value into an ordered prefix |
-| merge sort | Order smaller ranges, then combine them |
-| stable sort | Preserve the original relative order of equal-key records |
-| scratch buffer | Separate caller-owned workspace reused during merges |
-| invariant | A fact retained as each loop or recursive step progresses |
-| preparation cost | Work performed before later queries can use a method |
-| workload | The mix of lookups, updates, ordering, and selection requests |
+A search that checks active entries in sequence until it finds the target or reaches the end.
 
-## Coding Plan
+### Binary search
 
-Implement the already-traced actions in this order. The complete functions are supplied so class time can focus on prediction, tests, and selecting a method.
+A search that narrows a sorted range by comparing the target with its middle key.
 
-1. Scan from index 0 and return the first match, otherwise `-1`.
-2. Narrow `[lo,hi)` using the safe midpoint. Keep equality on the left side. Check the closed boundary before reading.
-3. Save each insertion key, shift only strictly larger values, and fill the gap.
-4. Recursively divide half-open ranges. Merge into the nonoverlapping scratch array, taking the left value on equality, then copy back.
-5. Keep an original copy for unsorted search and use independent copies for both sorts.
-6. Check first duplicates, misses, empty/singleton inputs, signed extremes, boundaries, and repeated calls. Compare sorting output with an independent oracle and preserve the tagged tie explanation.
+### Binary search tree
 
-## C Code
+A binary tree whose left and right subtrees at every node contain smaller and larger keys, respectively.
 
-The complete current `lab.c` follows. Each public function requires `0<=n<=SEARCH_SORT_CAPACITY` (64) and access to `n` valid integers when `n>0`. Search does not mutate input. `binary_search_first` requires nondecreasing input. Sorts change only the first `n` values. `merge_sort` requires a separate writable scratch buffer of at least `n` integers with no overlap. The functions assume those conditions; they do not return invalid-input statuses. For `n==0`, pointers may be null because no array position is read or written.
+### Node pool
 
-```c
-#ifndef MODULE_13_SEARCH_SORT_LAB_C
-#define MODULE_13_SEARCH_SORT_LAB_C
+An array reserved for node records. Each record contains a key and two child indices.
 
-#define SEARCH_SORT_CAPACITY 64
+### Search path
 
-int linear_search(const int values[], int n, int key) {
-    for (int i = 0; i < n; ++i) {
-        if (values[i] == key) return i;
-    }
-    return -1;
-}
+The sequence of nodes visited from the root while looking for a key.
 
-int binary_search_first(const int sorted[], int n, int key) {
-    int lo = 0;
-    int hi = n;
-    while (lo < hi) {
-        int mid = lo + (hi - lo) / 2;
-        if (sorted[mid] < key) lo = mid + 1;
-        else hi = mid;
-    }
-    if (lo < n && sorted[lo] == key) return lo;
-    return -1;
-}
+### Inorder
 
-void insertion_sort(int values[], int n) {
-    for (int i = 1; i < n; ++i) {
-        int key = values[i];
-        int pos = i;
-        while (pos > 0 && values[pos - 1] > key) {
-            values[pos] = values[pos - 1];
-            --pos;
-        }
-        values[pos] = key;
-    }
-}
+The traversal order that visits a node between its left and right subtrees.
 
-static void merge_range(int values[], int scratch[], int lo, int hi) {
-    if (hi - lo <= 1) return;
-    int mid = lo + (hi - lo) / 2;
-    merge_range(values, scratch, lo, mid);
-    merge_range(values, scratch, mid, hi);
-    int left = lo;
-    int right = mid;
-    int out = lo;
-    while (left < mid && right < hi) {
-        if (values[left] <= values[right]) scratch[out++] = values[left++];
-        else scratch[out++] = values[right++];
-    }
-    while (left < mid) scratch[out++] = values[left++];
-    while (right < hi) scratch[out++] = values[right++];
-    for (int i = lo; i < hi; ++i) values[i] = scratch[i];
-}
+### Inorder successor
 
-void merge_sort(int values[], int scratch[], int n) {
-    merge_range(values, scratch, 0, n);
-}
+The next node in inorder traversal. When a node has a right subtree, its successor is the leftmost node in that subtree.
 
-#endif
-```
+## Invariant
 
-The following complete caller uses the common six-value example. Compile this driver alone; it includes `lab.c`.
+### Which array positions can still hold the key?
 
-```c
-#include <assert.h>
-#include <stdio.h>
-#include "lab.c"
+Before each midpoint comparison, any matching entry lies between the inclusive search bounds. The ordering of the array justifies excluding both the midpoint and the positions beyond it on the discarded side. Equal bounds leave one entry to check. Crossed bounds mean the range is empty.
 
-int main(void) {
-    int values[] = {31, 23, 17, 8, 17, 42};
-    int insertion[] = {31, 23, 17, 8, 17, 42};
-    int scratch[6];
-    assert(linear_search(values, 6, 17) == 2);
-    printf("Original first index of 17: %d\n", linear_search(values, 6, 17));
-    insertion_sort(insertion, 6);
-    merge_sort(values, scratch, 6);
-    const int expected[] = {8, 17, 17, 23, 31, 42};
-    printf("Sorted:");
-    for (int i = 0; i < 6; ++i) {
-        assert(values[i] == expected[i] && insertion[i] == expected[i]);
-        printf(" %d", values[i]);
-    }
-    printf("\nSorted first index of 17: %d\n", binary_search_first(values, 6, 17));
-    assert(binary_search_first(values, 6, 17) == 1);
-    assert(binary_search_first(values, 6, 99) == -1);
-    puts("PASS: canonical searches and both sorts");
-    return 0;
-}
-```
+### What do earlier turns tell us about a child position?
 
-Run `make -C code` from the module root. The demonstration prints:
+A right turn establishes a strict lower bound. A left turn establishes a strict upper bound. Each later turn narrows the permitted range. A missing key fits the bounds of every ancestor on its search path, so inserting it at the final empty link preserves the ordering throughout the tree.
 
-```text
-Original first index of 17: 2
-Sorted: 8 17 17 23 31 42
-Sorted first index of 17: 1
-PASS: canonical searches and both sorts
-```
+### Which indices lead to nodes?
 
-The [lab](lab.md), [evidence record](evidence_template.md), and [rubric](rubric.md) define one submission. Carry the ordering idea into Module 14; no DSU or MST implementation is required here.
+Allocated slots extend from the start of the pool up to the first free slot. Each root or child index identifies an allocated slot or holds the empty-link marker `-1`. Building a subtree obtains its child indices before allocating the parent. Inserting a leaf takes the next free slot, so the existing indices stay valid. Resetting the pool discards the old trees.
+
+## Coding plan
+
+### How do we scan the active entries?
+
+Advance from `front` through `rear`, including both endpoints. Return the matching array index on equality. Return `-1` when the active range has been exhausted.
+
+### How do we narrow the range?
+
+Keep local copies of the lower and upper bounds. Check the midpoint while the lower bound is at most the upper bound. After an unequal comparison, move one bound past the midpoint so that every iteration reduces the range.
+
+### How do we allocate a node?
+
+Check for space before writing. Reserve the next free slot, store the key and the two child indices, and return the slot index. If the pool is full, return `-1`.
+
+### What must each construction call return?
+
+Return the root index of the subtree built from the supplied range. An empty range returns `-1` and uses no slot. A nonempty range requires strictly increasing keys and enough free slots for the entire range. Recursive calls allocate the left and right subtrees before the parent. If space runs out, those earlier allocations remain in the pool.
+
+### How do we follow a search path?
+
+Keep the current node index. Check it for the empty-link marker before reading the record. A match returns the current index. Each unequal comparison replaces the index with the appropriate child link.
+
+### Which index do we keep when we insert?
+
+Save the parent index before moving to a child. An existing key returns its node index even when the pool is full. A missing key requires a free slot. If allocation fails, the child link stays empty. Save the first successful insertion into an empty tree as its root. Later successful insertions return the node holding the requested key.
+
+## New C syntax explained
+
+### Which middle position does integer division choose?
+
+The two indices in `(low + high) / 2` are nonnegative when the range is nonempty. Integer division discards the fractional part, selecting the lower middle position when the range has even length.
+
+### Why does the new node get the old count?
+
+The value of `nodes_size++` is the count before it increases. That count is the index of the free slot being reserved. After the increment, the count points one position beyond the newly allocated node.
+
+### How does a child link become the next position?
+
+The field `nodes[i].right` contains the right child's pool index. Assigning it to `i` moves the search to that child. The left link works the same way. The loop checks the new index before accessing the next record.
+
+## C implementation
+
+The [lab source](lab.c) groups the operations around two kinds of index. `linear_search` and `binary_search` return array indices. `new_node` reserves a node slot, and `convert_bst` returns the root index of the tree it builds. `bst_search` and `bst_add` take a root index and return the index of the node holding the requested key on success.
+
+[Korean edition](textbook_korean.md)

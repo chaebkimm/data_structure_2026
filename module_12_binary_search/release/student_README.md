@@ -1,7 +1,15 @@
-# Module 13 — Searching, Sorting, and Consolidation
+# Module 12 — Binary Search and Binary Search Trees
 
-Read the [English textbook](student/textbook.md) or [Korean textbook](student/textbook_korean.md), then use the [workbook](student/class_material.md), [lab](student/lab.md), and [rubric](student/rubric.md). This archive is self-contained. No earlier module source is imported.
+Where does a search for 8 stop in a tree holding 1, 3, 5, 7, 9, and 11? Use the [English textbook](student/textbook.md) or [Korean textbook](student/textbook_korean.md) alongside the [concept slides](student/ppt_material.md) and [lab slides](student/ppt_lab_material.md).
 
-Run `make -C code` from this extracted root. The complete lab is supplied. Add the three original test groups and the workload-selection explanation to one submission. Instructor answers and grading notes are excluded.
+1. Record your predictions in the [workbook](student/class_material.md). Trace the array indices examined when looking for 7 and 8.
+2. Follow the [lab handout](student/lab.md) to build the tree from the same array. Label the nodes with both key and pool index. Predict the return value when you insert 8 twice. Check your drawings against the [BST diagrams](diagrams/bst_models.md) and the [C source](student/lab.c).
+3. Extend the [student tests](code/tests/test_lab_student.c) with an active-range case, a tree path or insertion-link case, and a boundary case. Use the [evidence record](student/evidence_template.md) and [rubric](student/rubric.md) to assemble one submission.
 
-PowerShell users can run `powershell -File code/build.ps1`; choose `-Target core`, `-Target student`, or `-Target demo`, and add `-Sanitize` where supported.
+From the extracted directory, run both test programs and the [worked demo](student/lab_driver.c).
+
+```sh
+make -C code core student-tests demo
+```
+
+In PowerShell, run `./code/build.ps1 -Target all`. The [code guide](code/README.md) gives the individual build targets and expected demo output.

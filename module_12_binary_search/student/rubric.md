@@ -1,14 +1,14 @@
-# Module 13 Rubric
+# Module 12 Rubric — Binary Search and BSTs
 
-Assess one artifact using the [lab](lab.md) and [evidence record](evidence_template.md). Total: 100 points.
+Assess the [lab](lab.md), [workbook](class_material.md), and [evidence record](evidence_template.md) together as one submission worth 100 points.
 
 | Criterion | Points | Full-credit evidence |
 | --- | ---: | --- |
-| Search and first-match reasoning | 20 | Original index 2 versus sorted index 1; half-open invariant, equality-left behavior, final bound check, misses, and unchanged search input |
-| Sorting and stability reasoning | 25 | Correct insertion prefixes and eight shifts; divide/merge/copy-back trace; independent sorted order/multiplicity checks; tagged equal-record trace and exact strict/equal conditions rather than claiming integer output proves stability |
-| Caller contracts and reproducible tests | 20 | Three original groups with predictions; valid size/storage/sorted/scratch conditions; empty/singleton/extreme/boundary/repeated calls; build commands, diagnostics, and observed output |
-| Consolidation and workload selection | 25 | All six scenarios compare preparation, query, update, ordering, and space; justified method and alternative; distinguishes list relink/search, heap minimum/arbitrary lookup, exact lookup/traversal, and scoped hash/AVL assumptions |
-| Costs and correction | 10 | Concrete counts before growth notation; sorting preparation versus repeated queries; source/scratch/recursion storage separated; one preserved misconception corrected with evidence |
+| Array searches | 20 | Traces linear and binary search for 7 and 8 using the inclusive active range. Records the linear visits and binary midpoints and bounds, explains why the interval becomes empty for 8, and accounts for the unused zeros. |
+| Tree construction and search | 25 | Builds the six-node tree from strictly increasing keys with enough free slots. Labels keys, node indices, and child links, including `-1`. Explains why the root is allocated last, traces the searches for 7 and 8, and distinguishes array index 3 for 7 from node index 2. |
+| Original tests and reproducible results | 20 | Runs one original case each for the active array range, a tree path or insertion link, and a boundary condition. Gives starting inputs, predicts and checks a result for each, and supplies the commands and output for `core` and `student-tests`. |
+| Insertion and duplicate handling | 25 | Places 8 at node index 6 as the right child of 7. Uses the original root to find 8, checks the array search still misses, and shows that a second insertion returns the same node index with seven nodes in the pool. |
+| Tree shape, cost, and reflection | 10 | Compares the converted tree with a fresh tree built by successive insertions. Both give the same inorder keys. Explains why searching for 11 visits three nodes in the converted tree and six in the insertion-built tree. Uses a trace or test to confirm or revise one prediction. |
 | **Total** | **100** | |
 
-The complete implementation is supplied. No additional old structure, DSU/MST, or general-purpose sort implementation is required. Optional record-valued stability tests do not replace the required paper/source explanation. Equivalent typed, oral, tabular, or diagram explanations receive equal credit. Speed and drawing quality are not criteria.
+A drawing, node table, labeled text description, or oral explanation can show the same tree relationships. Award reasoning credit from the submitted traces and explanations even if a test fails. Grade the recorded operations and results independently of drawing quality or completion speed.

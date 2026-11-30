@@ -1,24 +1,36 @@
 #include <assert.h>
 #include <stdio.h>
+
 #include "lab.c"
 
+static void show_lookup(int root, int key) {
+    printf("Key %d: linear array index %d, binary array index %d, BST node index %d\n",
+           key, linear_search(key), binary_search(key), bst_search(root, key));
+}
+
 int main(void) {
-    int values[] = {31, 23, 17, 8, 17, 42};
-    int insertion[] = {31, 23, 17, 8, 17, 42};
-    int scratch[6];
-    assert(linear_search(values, 6, 17) == 2);
-    printf("Original first index of 17: %d\n", linear_search(values, 6, 17));
-    insertion_sort(insertion, 6);
-    merge_sort(values, scratch, 6);
-    const int expected[] = {8, 17, 17, 23, 31, 42};
-    printf("Sorted:");
-    for (int i = 0; i < 6; ++i) {
-        assert(values[i] == expected[i] && insertion[i] == expected[i]);
-        printf(" %d", values[i]);
+    printf("Active array:");
+    for (int i = front; i <= rear; ++i) {
+        printf(" %d", arr[i]);
     }
-    printf("\nSorted first index of 17: %d\n", binary_search_first(values, 6, 17));
-    assert(binary_search_first(values, 6, 17) == 1);
-    assert(binary_search_first(values, 6, 99) == -1);
-    puts("PASS: canonical searches and both sorts");
+    putchar('\n');
+
+    int root = convert_bst(front, rear);
+    assert(root == 5 && nodes_size == 6);
+    printf("Root: key %d at node %d\n", nodes[root].data, root);
+    show_lookup(root, 7);
+    show_lookup(root, 8);
+
+    int parent = bst_search(root, 7);
+    assert(parent == 2 && nodes[parent].right == -1);
+    int added = bst_add(root, 8);
+    assert(added == 6 && nodes[parent].right == added && nodes_size == 7);
+    printf("Insert 8: right child of %d is node %d (%d nodes used)\n",
+           nodes[parent].data, added, nodes_size);
+    show_lookup(root, 8);
+
+    int duplicate = bst_add(root, 8);
+    assert(duplicate == added && nodes_size == 7);
+    printf("Insert 8 again: node %d (%d nodes used)\n", duplicate, nodes_size);
     return 0;
 }
