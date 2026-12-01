@@ -1,9 +1,12 @@
+#include <stdlib.h>
+
 /*
  * Searching sorted data three ways: linear search, binary search,
  * and a binary search tree (BST) built from the same array.
  *
- * The tree uses no pointers and no malloc. Its nodes live in a fixed
- * array (nodes[]) and refer to each other by index; -1 means "no node".
+ * The tree uses no malloc. Its nodes live in a fixed array (nodes[]) and
+ * refer to each other by index, not by pointer; -1 means "no node".
+ * Insertion and removal use a pointer only to remember which link to change.
  */
 
 enum { CAP = 12 };                    // capacity of arr[] and of the node pool
@@ -126,28 +129,70 @@ int bst_search(int i, int val) {
  * Time: O(h).
  */
 int bst_add(int i, int val) {
-    int p = -1;                       // parent: the last node visited before i
+    int *ptr = NULL;                  // the link that led to node i; NULL while i is the root
     while (i != -1) {                 // walk down exactly as bst_search does
         if (val == nodes[i].data) {
             return i;                 // duplicate: do not insert it again
         }
-        p = i;
         if (val < nodes[i].data) {
-            i = nodes[i].left;
+            ptr = &nodes[i].left;
         } else {
-            i = nodes[i].right;
+            ptr = &nodes[i].right;
         }
+        i = *ptr;
     }
-    // i == -1 here: this is the empty spot, below p, where val belongs.
+    // i == -1 here: *ptr is the empty link where val belongs.
     // Allocating only now means a duplicate never uses up a slot.
     int node = new_node(val, -1, -1);
-    if (p != -1) {                    // p == -1 means the tree was empty
-        // If the pool is full, node is -1 and the link simply stays -1.
-        if (val < nodes[p].data) {
-            nodes[p].left = node;     // val is smaller: attach as left child
-        } else {
-            nodes[p].right = node;    // val is larger: attach as right child
-        }
+    if (ptr != NULL) {                // ptr == NULL means the tree was empty
+        *ptr = node;                  // if the pool is full, node is -1 and the link stays -1
     }
     return node;
+}
+
+/*
+ * Inorder traversal of the BST whose root is node i: the left subtree,
+ * then the node, then the right subtree. Reads the values in ascending
+ * order. Put whatever should be done with each value where it is read.
+ */
+void inorder_traversal(int i) {
+    if (i == -1) { return; }              // empty subtree: nothing to read
+    inorder_traversal(nodes[i].left);
+    int value = nodes[i].data;            // the next value in ascending order
+    (void)value;                          // nothing is done with it yet
+    inorder_traversal(nodes[i].right);
+}
+
+/*
+ * Remove the node that the link *ptr leads to. ptr is the address of that
+ * link: a parent's left or right field, or the variable that holds the
+ * root index, as in bst_delete(&root). Does nothing if the link is empty.
+ *
+ * With at most one child, the link is redirected to that child, or to -1
+ * if there is none. With two children, the node takes the value of its
+ * inorder successor, the leftmost node of its right subtree, and the
+ * successor is removed instead. The successor has no left child, so the
+ * first case removes it.
+ *
+ * The removed node's slot stays in the pool and is not reused.
+ */
+void bst_delete(int *ptr) {
+    int i = *ptr;
+    if (i == -1) { return; }          // empty link: there is no node to remove
+    int l = nodes[i].left;
+    int r = nodes[i].right;
+    if (l == -1 || r == -1) {
+        if (l == -1) {
+            *ptr = r;                 // no left child: the right child, or -1, takes its place
+        } else {
+            *ptr = l;                 // only a left child: it takes the node's place
+        }
+        return;
+    }
+    int *next = &nodes[i].right;      // the link that leads to the successor
+    while (nodes[*next].left != -1) {
+        next = &nodes[*next].left;
+    }
+    nodes[i].data = nodes[*next].data;
+    bst_delete(next);                 // the successor has at most one child
 }
