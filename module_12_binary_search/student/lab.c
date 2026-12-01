@@ -1,5 +1,3 @@
-#include <stdlib.h>
-
 /*
  * Searching sorted data three ways: linear search, binary search,
  * and a binary search tree (BST) built from the same array.
@@ -119,35 +117,29 @@ int bst_search(int i, int val) {
 }
 
 /*
- * Insert val into the BST whose root is node i.
- * Returns the index of the node holding val:
- *   - the existing node, if val is already in the tree (nothing is added)
- *   - the new node, otherwise
- *   - -1, if the node pool is full
- * If the tree is empty (i == -1), the new node is the root, so the caller
- * must keep the returned index as the root.
+ * Insert val into a BST. ptr is the address of the link that leads to the
+ * tree's root: usually the variable that holds the root index, as in
+ * bst_add(&root, val). An empty tree needs no special case, because the
+ * new node's index is stored through that address.
+ * Nothing is returned. If val is already in the tree, or the node pool is
+ * full, the tree is left unchanged; use bst_search to check afterwards.
  * Time: O(h).
  */
-int bst_add(int i, int val) {
-    int *ptr = NULL;                  // the link that led to node i; NULL while i is the root
-    while (i != -1) {                 // walk down exactly as bst_search does
+void bst_add(int *ptr, int val) {
+    while (*ptr != -1) {              // *ptr is the node being examined
+        int i = *ptr;
         if (val == nodes[i].data) {
-            return i;                 // duplicate: do not insert it again
+            return;                   // duplicate: do not insert it again
         }
         if (val < nodes[i].data) {
-            ptr = &nodes[i].left;
+            ptr = &nodes[i].left;     // move on to the link we follow
         } else {
-            ptr = &nodes[i].right;
+            ptr = &nodes[i].right;    // move on to the link we follow
         }
-        i = *ptr;
     }
-    // i == -1 here: *ptr is the empty link where val belongs.
+    // *ptr == -1 here: this is the empty link where val belongs.
     // Allocating only now means a duplicate never uses up a slot.
-    int node = new_node(val, -1, -1);
-    if (ptr != NULL) {                // ptr == NULL means the tree was empty
-        *ptr = node;                  // if the pool is full, node is -1 and the link stays -1
-    }
-    return node;
+    *ptr = new_node(val, -1, -1);
 }
 
 /*

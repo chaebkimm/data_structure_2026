@@ -4,12 +4,12 @@
 
 ## 목차
 
-- 배열에서 데이터 찾기
-- 범위를 반씩 나눠가며 찾기
+- 배열에서 데이터를 찾는 두 가지 방법
 - 복습 - 트리 노드 만들기
 - 이진 탐색 트리 만들기
 - 이진 탐색 트리에서 데이터 찾기
 - 이진 탐색 트리에 데이터 추가하기
+- 이진 탐색 트리의 데이터 읽기
 
 ## 배열에서 데이터 찾기
 
@@ -79,12 +79,12 @@ struct Tree_Node {
 };
 
 struct Tree_Node nodes[CAP];
-int nodes_size = 0;
+int size = 0;
 
-int new_node(int val, int l, int r) {
-    if (nodes_size == CAP) { return -1; }
-    int i = nodes_size++;
-    nodes[i].data = val;
+int new_n(int v, int l, int r) {
+    if (size == CAP) { return -1; }
+    int i = size++;
+    nodes[i].data = v;
     nodes[i].left = l;
     nodes[i].right = r;
     return i;
@@ -93,40 +93,39 @@ int new_node(int val, int l, int r) {
 
 ## 이진 탐색 트리 만들기
 
-- 가정 - 중복 없이 오름차순으로 정렬되어 있다.
-- 가정 - `nodes`에 데이터를 모두 저장할 공간이 있다.
-- 범위 안에 데이터가 없으면 `-1`을 반환한다.
-- 왼쪽 범위와 오른쪽 범위의 서브 트리를 만든다.
-- 가운데 데이터로 노드를 만들고, 왼쪽 서브 트리의 루트를 왼쪽 자식으로, 오른쪽 서브 트리의 루트를 오른쪽 자식으로 둔다.
-- 만든 노드의 인덱스를 반환한다.
+- 가정 - 중복 없이 오름차순으로 정렬되어 있고, `nodes` 공간이 충분하다.
+- 범위가 비었으면 `-1`을 반환한다.
+- 왼쪽과 오른쪽 범위에서 트리를 만들고, 자식은 각 루트로, 데이터는 가운데로 하는 노드를 만들어 인덱스를 반환한다.
 
 ## 이진 탐색 트리 만들기 C 코드
 
 ```c
-int convert_bst(int low, int high) {
-    if (low > high) { return -1; }
-    int mid = (low + high) / 2;
-    int l = convert_bst(low, mid - 1);
-    int r = convert_bst(mid + 1, high);
-    return new_node(arr[mid], l, r);
+int conv_bst(int lo, int hi) {
+    if (lo > hi) { return -1; }
+    int mid = (lo + hi) / 2;
+    int l = conv_bst(lo, mid - 1);
+    int r = conv_bst(mid + 1, hi);
+    return new_n(arr[mid], l, r);
 }
 ```
 
 ## 이진 탐색 트리에서 데이터 찾기
 
-- 현재 노드의 데이터가 찾는 값이면 반환한다. 
-- 찾는 값이 더 작으면 왼쪽 자식에서 반복한다. 
-- 찾는 값이 더 크면 오른쪽 자식에서 반복한다.
-- 해당 위치의 자식이 없으면 트리에 없다고 판정한다.
+- 찾는 데이터를 현재 노드와 비교한다.
+- 같으면 노드의 인덱스를 반환한다.
+- 더 작으면 왼쪽 자식에서 반복한다. 
+- 더 크면 오른쪽 자식에서 반복한다.
+- 반복할 자식이 없으면 찾는 데이터가 트리에 없다고 판정한다.
 
-## 이진 탐색 트리에서 데이터 찾는 C 코드
+## 탐색 트리에서 데이터 찾는 C 코드
 
 ```c
 int bst_search(int i, int val) {
     while (i != -1) {
         if (val == nodes[i].data) { 
             return i; 
-        } else if (val < nodes[i].data) {
+        } 
+        if (val < nodes[i].data) {
             i = nodes[i].left;
         } else {
             i = nodes[i].right;
@@ -138,39 +137,49 @@ int bst_search(int i, int val) {
 
 ## 이진 탐색 트리에 데이터 추가하기
 
-- 트리에서 데이터를 찾는 과정에서 부모를 기록한다.
-- 비어있는 트리에 추가하면 부모가 없으므로 새 노드가 루트가 된다.
-- 데이터가 이미 있으면 추가하지 않는다.
-- 트리에 데이터가 없으면 부모의 해당 자식 자리가 비어있다. 자식으로 저장할 새 노드를 데이터로 만든다. 
-- 새 노드가 부모보다 작으면 부모의 왼쪽 자식으로 저장한다.
-- 새 노드가 부모보다 크면 부모의 오른쪽 자식으로 저장한다.
-- 새 노드의 인덱스를 반환한다. 데이터가 이미 있으면 그 노드의 인덱스를 반환한다.
-- 새 노드를 만들 공간이 없으면 `-1`을 반환한다.
+- 루트가 저장된 주소를 입력받는다.
+- 트리에서 데이터를 찾으면서, 현재 확인 중인 자리의 주소를 기록한다.
+- 데이터를 찾으면 추가하지 않는다.
+- 현재 노드가 없으면 추가할 데이터로 새 노드를 만들어 그 자리에 저장한다.
 
-## 이진 탐색 트리에 데이터 추가하는 C 코드
+## 주소를 다루는 C 문법
+
+- `int *ptr;`은 `int`가 저장된 주소를 기록하는 변수 `ptr`을 만든다.
+- `&nodes[i].left`는 왼쪽 자식이 저장된 주소다. 
+- `*ptr`은 읽으면 주소 `ptr`에 저장된 숫자고, 값을 대입하면 저장된 숫자가 바뀐다.
+
+## 탐색 트리에 데이터 추가 C 코드
 
 ```c
-int bst_add(int i, int val) {
-    int p = -1;
-    while (i != -1) {
+void bst_add(int *ptr, int val) {
+    while (*ptr != -1) {
+        int i = *ptr;
         if (val == nodes[i].data) {
-            return i;
+            return;
         }
-        p = i;
         if (val < nodes[i].data) {
-            i = nodes[i].left;
+            ptr = &nodes[i].left;
         } else {
-            i = nodes[i].right;
+            ptr = &nodes[i].right;
         }
     }
-    int node = new_node(val, -1, -1);
-    if (p != -1) {
-        if (val < nodes[p].data) {
-            nodes[p].left = node;
-        } else {
-            nodes[p].right = node;
-        }
-    }
-    return node;
+    *ptr = new_n(val, -1, -1);
+}
+```
+
+## 이진 탐색 트리의 데이터 읽기
+
+- 먼저 왼쪽 서브 트리에서 현재 노드보다 작은 데이터를 읽는다.
+- 현재 노드를 읽고, 그보다 큰 모든 데이터를 오른쪽 서브 트리에서 읽는다. 
+- 따라서 inorder로 읽으면 오름차순으로 데이터를 읽게 된다. 
+
+## 이진 탐색 트리의 데이터 읽기 C 코드
+
+```c
+void inorder_traversal(int i) {
+    if (i == -1) { return; }
+    inorder_traversal(nodes[i].left);
+    int value = nodes[i].data;
+    inorder_traversal(nodes[i].right);
 }
 ```
