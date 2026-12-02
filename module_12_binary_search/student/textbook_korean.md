@@ -52,7 +52,7 @@ inorder 순회에서는 왼쪽 서브 트리, 현재 노드, 오른쪽 서브 �
 
 ### 새 값을 넣는 데 얼마나 많은 일이 필요할까?
 
-배열과 트리 모두 먼저 새 값이 들어갈 자리를 찾는다. 정렬된 배열에서는 그 자리를 빨리 찾아도 새 값보다 큰 값을 모두 한 칸씩 뒤로 옮겨야 한다. 값이 n개면 최대 n개를 옮긴다. 트리에서는 자리를 찾은 뒤 자식 연결 하나만 바꾸면 된다. 따라서 새 값을 넣는 비용은 자리를 찾는 탐색에 달려 있고, 트리가 균형을 유지하면 비교 횟수는 약 log₂ n이다. 값을 넣거나 지울 때도 트리의 균형을 유지하려면 별도의 규칙이 필요하다. 그 규칙은 이 장에서 다루지 않는다.
+배열과 트리 모두 먼저 새 값이 들어갈 자리를 찾는다. 정렬된 배열에서는 그 자리를 빨리 찾아도 새 값보다 큰 값을 모두 한 칸씩 뒤로 옮겨야 한다. 값이 n개면 최대 n개를 옮긴다. 트리에서는 자리를 찾은 뒤 자식 연결 하나만 바꾸면 된다. 따라서 새 값을 넣는 비용은 자리를 찾는 탐색에 달려 있고, 트리가 균형을 유지하면 비교 횟수는 약 log₂ n이다. 지우는 비용도 넣는 비용과 같다. 탐색으로 지울 자리를 찾은 뒤 연결 하나를 바꾼다. 값을 넣거나 지울 때도 트리의 균형을 유지하려면 별도의 규칙이 필요하다. 그 규칙은 이 장에서 다루지 않는다.
 
 ### 트리를 만드는 데 필요한 일과 공간은 얼마나 될까?
 
@@ -126,7 +126,7 @@ inorder에서 현재 노드 바로 다음에 방문하는 노드다. 오른쪽 �
 
 ### 사용 중인 범위
 
-배열에서 `front`부터 `rear`까지 양 끝 칸을 포함해 사용하는 부분이다.
+배열에서 현재 사용 중인 부분이다.
 
 ## 규칙
 
@@ -140,48 +140,294 @@ inorder에서 현재 노드 바로 다음에 방문하는 노드다. 오른쪽 �
 
 ### 어느 노드 인덱스를 따라가도 될까?
 
-노드 풀의 첫 칸부터 첫 빈칸 바로 앞까지는 이미 배정된 슬롯이다. root와 자식 연결에는 배정된 슬롯의 인덱스 또는 빈자리를 뜻하는 `-1`이 들어간다. 서브 트리를 만들 때는 두 자식의 인덱스를 먼저 구한 뒤 부모의 슬롯을 배정한다. 새 리프를 넣을 때는 첫 빈칸을 쓰므로 기존 노드의 인덱스가 유지된다. 풀을 초기화하면 기존 트리는 모두 사라진다.
+노드 풀의 첫 칸부터 첫 빈칸 바로 앞까지는 이미 배정된 슬롯이다. root와 자식 연결에는 배정된 슬롯의 인덱스 또는 빈자리를 뜻하는 `-1`이 들어간다. 서브 트리를 만들 때는 두 자식의 인덱스를 먼저 구한 뒤 부모의 슬롯을 배정한다. 새 리프를 넣을 때는 첫 빈칸을 쓰므로 기존 노드의 인덱스가 유지된다. 노드를 지울 때는 연결 하나만 바꾸고 슬롯은 반납하지 않는다. 따라서 어느 연결도 가리키지 않는 슬롯이 배정된 채로 남을 수 있다. 풀을 초기화하면 기존 트리는 모두 사라진다.
 
 ## 코딩 계획
 
-### 배열을 차례로 읽을 때 어디서 멈출까?
+### 사용 중인 칸을 어떻게 차례로 확인할까?
 
-탐색을 시작할 위치와 마지막으로 읽을 위치를 정한다. 마지막 위치까지 포함하되 일치하는 값이 나오면 그 자리에서 멈춘다.
+`front`부터 `rear`까지 양 끝 칸을 포함해 한 칸씩 찾는 값과 비교한다. 값이 처음 일치한 칸의 배열 인덱스를 반환한다. 마지막 칸까지 확인해도 일치하는 값이 없으면 `-1`을 반환한다.
 
-### 가운데 값을 읽은 뒤 어느 인덱스를 바꿀까?
+### 탐색 범위를 어떻게 좁힐까?
 
-찾는 값이 더 작으면 마지막 인덱스를 가운데 칸 바로 앞으로 옮긴다. 더 크면 시작 인덱스를 가운데 칸 바로 뒤로 옮긴다. 같으면 가운데 인덱스를 반환한다.
+`front`와 `rear`를 지역 변수에 복사해 탐색 범위의 시작 인덱스와 마지막 인덱스로 쓴다. 시작 인덱스가 마지막 인덱스보다 작거나 같은 동안 가운데 값과 찾는 값을 비교한다. 같으면 가운데 인덱스를 반환한다. 다르면 두 끝 중 하나를 가운데 칸 너머로 옮겨 반복할 때마다 범위를 줄인다. 두 끝이 엇갈리면 `-1`을 반환한다.
 
 ### 새 노드 하나를 어떻게 저장할까?
 
-먼저 노드 풀에 빈칸이 있는지 확인한다. 자리가 있으면 다음 빈칸을 배정하고 값과 두 자식 인덱스를 기록한다. 풀이 가득 차면 배정에 실패한다.
+먼저 노드 풀에 빈칸이 있는지 확인한다. 첫 빈칸을 배정해 값과 두 자식의 인덱스를 저장하고, 배정한 슬롯의 인덱스를 반환한다. 풀이 가득 차 있으면 `-1`을 반환한다.
 
-### 두 서브 트리는 언제 부모와 연결할까?
+### 서브 트리를 만드는 호출은 무엇을 반환할까?
 
-변환할 값이 중복 없이 오름차순으로 놓여 있어야 한다. 풀에는 값 하나당 빈칸 하나가 필요하다. 왼쪽과 오른쪽 범위의 변환이 끝나면 각 서브 트리의 root 인덱스를 새 부모에 저장한다. 빈 범위에서 돌아온 값은 빈 자식 자리를 표시한다. 풀에 자리가 부족하면 변환은 남은 칸을 모두 사용한 뒤 `-1`을 반환한다.
+주어진 범위로 만든 서브 트리의 root 인덱스를 반환한다. 범위가 비어 있으면 슬롯을 쓰지 않고 `-1`을 반환한다. 비어 있지 않은 범위의 값들은 중복 없이 오름차순이어야 하고, 풀에는 그 값을 모두 담을 만큼 빈칸이 있어야 한다. 재귀 호출로 왼쪽과 오른쪽 서브 트리의 슬롯을 먼저 배정한 뒤 부모의 슬롯을 배정한다. 도중에 빈칸이 다 떨어지면 이미 배정한 슬롯은 풀에 그대로 남고 호출은 `-1`을 반환한다.
 
-### 트리에서 값을 찾을 때 어느 인덱스를 기억할까?
+### 탐색 경로를 어떻게 따라갈까?
 
-현재 노드의 인덱스만 기억한다. 값이 일치하면 그 인덱스를 반환하고, 다르면 다음으로 방문할 자식 인덱스로 바꾼다.
+root 인덱스에서 시작해 현재 노드의 인덱스를 기억한다. 노드를 읽기 전에 인덱스가 빈 연결을 뜻하는 `-1`인지 확인한다. 빈 연결이면 `-1`을 반환한다. 노드의 값이 찾는 값과 같으면 현재 인덱스를 반환하고, 다르면 비교 결과에 따라 왼쪽이나 오른쪽 자식의 인덱스로 바꾼다.
 
-### 새 노드를 연결하려면 무엇을 더 기억할까?
+### 새 값을 넣을 때 어느 연결을 기억할까?
 
-자식으로 내려가기 전에 부모의 인덱스를 기억한다. 그래야 빈자리를 찾았을 때 부모의 어느 자식 연결을 바꿀지 알 수 있다. 같은 값을 만나면 새 노드를 배정할 필요가 없어 풀이 가득 차 있어도 기존 노드의 인덱스를 반환한다. 새 값을 넣을 자리가 없으면 자식 연결은 그대로다. 빈 트리에 처음 삽입할 때는 호출한 쪽에서 새 노드의 인덱스를 root로 보관한다.
+탐색할 때처럼 내려가되, 자식으로 이동하기 전에 따라갈 자식 연결의 주소를 기억한다. 이미 있는 값을 만나면 풀이 가득 차 있어도 그 노드의 인덱스를 반환한다. 없는 값을 넣으려면 빈 슬롯이 하나 필요하다. 새 노드를 배정하면 기억해 둔 주소에 그 인덱스를 써서 탐색이 끝난 빈 연결이 새 노드를 가리키게 한다. 배정에 실패하면 연결은 빈 채로 남고 호출은 `-1`을 반환한다. 빈 트리에서는 따라온 자식 연결이 없으므로 호출한 쪽에서 첫 삽입에 성공했을 때 반환된 인덱스를 root로 보관한다. 이후 삽입에 성공하면 넣으려던 값이 있는 노드의 인덱스가 반환되므로 그 값으로 root를 바꾸지 않는다.
+
+### 모든 노드를 어떻게 순서대로 방문할까?
+
+서브 트리의 root 인덱스를 받아 시작한다. 빈 연결을 뜻하는 `-1`이면 즉시 호출을 끝낸다. 그렇지 않으면 왼쪽 자식의 인덱스로 같은 함수를 호출한 뒤 현재 노드의 값을 읽고, 오른쪽 자식의 인덱스로 같은 함수를 호출한다. 실습 코드에서는 값을 읽는 데까지만 구현한다. 읽은 값을 어떻게 처리할지는 정해 두지 않았다.
+
+### 노드를 가리키는 연결로 그 노드를 어떻게 지울까?
+
+지울 노드를 가리키는 연결의 주소를 받는다. root를 지울 때는 root 인덱스를 담은 변수의 주소이고, 자식을 지울 때는 부모의 왼쪽이나 오른쪽 자식 필드의 주소다. 연결이 비어 있으면 지울 노드가 없다. 자식이 하나면 그 주소에 자식의 인덱스를 쓰고, 자식이 없으면 `-1`을 쓴다. 자식이 둘이면 오른쪽 연결을 한 번 따라간 뒤 왼쪽 자식이 없는 노드에 이를 때까지 왼쪽으로 내려간다. 이때도 연결을 따라갈 때마다 그 주소를 기억한다. 이렇게 찾은 후속 노드의 값을 원래 지우려던 노드에 복사한 뒤, 마지막으로 기억한 주소를 통해 후속 노드를 지운다. 후속 노드는 자식이 많아야 하나이므로 앞에서 본 규칙을 그대로 쓴다. 지운 노드의 슬롯은 풀에 반납하지 않는다.
 
 ## 새로운 C 문법 설명
 
-### 가운데 칸이 두 개면 어느 인덱스가 나올까?
+### 정수 나눗셈은 어느 가운데 칸을 고를까?
 
-양 끝 인덱스의 합을 2로 나누면 가운데 위치를 얻는다. C의 정수 나눗셈은 소수 부분을 버린다. 인덱스가 음수가 아니므로 두 칸 사이에서는 앞 칸의 인덱스가 나온다.
+범위가 비어 있지 않으면 `(low + high) / 2`의 두 인덱스는 모두 0 이상이다. 정수 나눗셈은 소수 부분을 버리므로 여기서는 나눈 값을 내림한 인덱스를 얻는다. 칸 수가 홀수면 정확히 가운데 칸이고, 짝수면 가운데 두 칸 중 앞 칸이다.
 
-### 사용한 칸 수를 늘리면 어느 인덱스를 받게 될까?
+### 증가하기 전의 개수가 왜 새 노드의 인덱스일까?
 
-`nodes_size++`는 증가하기 전의 값을 식의 결과로 쓰고 변수의 값을 하나 늘린다. 증가하기 전의 값은 지금 배정하는 칸의 인덱스다. 증가한 값은 배정이 끝난 뒤의 노드 수다.
+`nodes_size++`처럼 변수 이름 뒤에 `++`를 쓰면 식의 값은 변수가 증가하기 전의 값이다. 슬롯 번호는 `0`부터 시작하므로 지금까지 배정한 슬롯의 개수가 곧 첫 빈칸의 인덱스다. 그 칸을 배정하고 나면 하나 늘어난 `nodes_size`가 다시 다음 빈칸의 인덱스가 된다.
 
-### 자식 인덱스를 따라가면 어느 칸을 읽을까?
+### 자식 연결을 읽으면 다음 위치를 어떻게 알 수 있을까?
 
-`nodes[i].left`와 `nodes[i].right`는 현재 노드에 저장한 두 자식의 인덱스다. 하나를 골라 현재 인덱스에 대입하면 다음 반복에서 그 자식의 값을 읽는다. 빈자리를 뜻하는 인덱스이면 반복문을 빠져나온다.
+`nodes[i].right`는 슬롯 `i`에 있는 노드의 `right` 필드를 읽는다. 이 필드에는 오른쪽 자식이 있는 슬롯의 인덱스가 들어 있다. 그 값을 `i`에 대입하면 탐색 위치가 오른쪽 자식으로 옮겨진다. 왼쪽 자식도 같은 방법으로 따라간다. 반복문은 다음 노드를 읽기 전에 새 인덱스가 `-1`인지 확인한다.
+
+### 변수에 연결의 주소를 어떻게 기억할까?
+
+`&nodes[i].left`는 슬롯 `i`에 있는 노드의 왼쪽 자식 필드의 주소다. `ptr`처럼 `int *` 형식으로 선언한 변수에 이 주소를 저장하면 `*ptr`는 그 필드 자체를 뜻한다. 따라서 `*ptr`의 값은 자식 인덱스이고, `*ptr`에 새 인덱스를 대입하면 풀에 저장된 자식 연결이 바뀐다. `NULL`은 포인터가 아무 곳도 가리키지 않을 때의 값이다. root 인덱스를 담은 변수의 주소인 `&root`도 같은 방식으로 쓸 수 있어 삭제 함수 안에서 root를 바꿀 수 있다.
+
+### `value`를 왜 `void`로 형 변환할까?
+
+`inorder_traversal`은 노드에서 읽은 값을 `value`에 담는다. `(void)value;`는 `value`를 읽고 그 결과를 버린다. 이렇게 쓰면 읽은 값을 더 사용하지 않는 것이 의도된 동작임을 컴파일러에 알릴 수 있다.
 
 ## C 구현
 
-`linear_search`와 `binary_search`는 찾은 값의 배열 인덱스를 반환한다. `new_node`는 새로 배정한 노드의 인덱스를, `convert_bst`는 만든 서브 트리의 root 인덱스를 반환한다. `bst_search`와 `bst_add`의 반환값은 찾거나 추가한 값이 있는 노드의 인덱스다. 탐색에 실패하거나 새 노드를 배정할 수 없으면 반환값은 `-1`이다. 빈 범위를 트리로 변환할 때도 `-1`을 반환한다. [실습 C 소스](lab.c) · [영문 교재](textbook.md)
+### 배열에 저장된 데이터
+
+```c
+#include <stdlib.h>
+
+/*
+ * Searching sorted data three ways: linear search, binary search,
+ * and a binary search tree (BST) built from the same array.
+ *
+ * The tree uses no malloc. Its nodes live in a fixed array (nodes[]) and
+ * refer to each other by index, not by pointer; -1 means "no node".
+ * Insertion and removal use a pointer only to remember which link to change.
+ */
+
+enum { CAP = 12 };                    // capacity of arr[] and of the node pool
+
+int arr[CAP] = {1, 3, 5, 7, 9, 11};   // sorted ascending; unused slots are 0
+int front = 0, rear = 5;              // valid data is arr[front..rear], inclusive
+```
+
+### 선형 탐색
+
+```c
+/*
+ * Linear search: check each element from front to rear, in order.
+ * Returns the index of target in arr[], or -1 if it is not there.
+ * Works on unsorted data too. 
+ */
+int linear_search(int target) {
+    for (int i = front; i <= rear; i++) {
+        if (arr[i] == target) { return i; }
+    }
+    return -1;                        // checked every element: not found
+}
+```
+
+### 이진 탐색
+
+```c
+/*
+ * Binary search: compare with the middle element and discard the half
+ * that cannot contain target. Requires arr[] to be sorted ascending.
+ * Returns the index of target in arr[], or -1 if it is not there.
+ */
+int binary_search(int target) {
+    int low = front;                  // if target is present, it is in arr[low..high]
+    int high = rear;
+    while (low <= high) {             // the range still has elements
+        int mid = (low + high) / 2;   // middle index (rounds down)
+        if (target == arr[mid]) {
+            return mid;
+        } else if (target < arr[mid]) {
+            high = mid - 1;           // target can only be in the left half
+        } else {
+            low = mid + 1;            // target can only be in the right half
+        }
+    }
+    return -1;                        // the range became empty: not found
+}
+```
+
+### 트리 노드
+
+```c
+/*
+ * One tree node. left and right are indexes into nodes[], not pointers;
+ * -1 means there is no child on that side.
+ */
+struct Tree_Node {
+    int data;
+    int left;
+    int right;
+};
+
+struct Tree_Node nodes[CAP];          // node pool: every node of the tree lives here
+int nodes_size = 0;                   // nodes used so far, which is also the next free slot
+
+/*
+ * Take the next free slot in nodes[] and fill it in.
+ * Returns the new node's index, or -1 if the pool is full.
+ */
+int new_node(int val, int l, int r) {
+    if (nodes_size == CAP) { return -1; }
+    int i = nodes_size++;             // use slot i, then advance the counter
+    nodes[i].data = val;
+    nodes[i].left = l;
+    nodes[i].right = r;
+    return i;
+}
+```
+
+### 이진 탐색 트리 만들기
+
+```c
+/*
+ * Build a balanced BST from the sorted range arr[low..high].
+ * The middle element becomes the root, the elements before it form the
+ * left subtree, and the elements after it form the right subtree.
+ * Returns the index of the subtree's root, or -1 for an empty range.
+ *
+ * Requires:
+ *   - arr[low..high] is strictly increasing (sorted, no duplicates).
+ *     A repeated value would get two nodes.
+ *   - nodes[] has a free slot for every element in the range. With fewer,
+ *     the build returns -1 and uses up the slots that were left.
+ *
+ * Children are created before their parent (post-order), so the root of
+ * the whole tree is the last node created. Keep the returned index:
+ *     int root = convert_bst(front, rear);
+ */
+int convert_bst(int low, int high) {
+    if (low > high) { return -1; }         // empty range -> empty subtree
+    int mid = (low + high) / 2;
+    int l = convert_bst(low, mid - 1);     // values smaller than arr[mid]
+    int r = convert_bst(mid + 1, high);    // values larger than arr[mid]
+    return new_node(arr[mid], l, r);
+}
+```
+
+### 이진 탐색 트리에서 값 찾기
+
+```c
+/*
+ * Search the BST whose root is node i for val.
+ * Smaller values are in the left subtree and larger values in the right,
+ * so each comparison moves one level down the tree.
+ * Returns the index of the node holding val, or -1 if it is not there.
+ */
+int bst_search(int i, int val) {
+    while (i != -1) {                 // stop after stepping onto an empty link
+        if (val == nodes[i].data) {
+            return i;
+        } else if (val < nodes[i].data) {
+            i = nodes[i].left;
+        } else {
+            i = nodes[i].right;
+        }
+    }
+    return -1;
+}
+```
+
+### 이진 탐색 트리에 값 넣기
+
+```c
+/*
+ * Insert val into the BST whose root is node i.
+ * Returns the index of the node holding val:
+ *   - the existing node, if val is already in the tree (nothing is added)
+ *   - the new node, otherwise
+ *   - -1, if the node pool is full
+ * If the tree is empty (i == -1), the new node is the root, so the caller
+ * must keep the returned index as the root.
+ */
+int bst_add(int i, int val) {
+    int *ptr = NULL;                  // the link that led to node i; NULL while i is the root
+    while (i != -1) {                 // walk down exactly as bst_search does
+        if (val == nodes[i].data) {
+            return i;                 // duplicate: do not insert it again
+        }
+        if (val < nodes[i].data) {
+            ptr = &nodes[i].left;
+        } else {
+            ptr = &nodes[i].right;
+        }
+        i = *ptr;
+    }
+    // i == -1 here: *ptr is the empty link where val belongs.
+    // Allocating only now means a duplicate never uses up a slot.
+    int node = new_node(val, -1, -1);
+    if (ptr != NULL) {                // ptr == NULL means the tree was empty
+        *ptr = node;                  // if the pool is full, node is -1 and the link stays -1
+    }
+    return node;
+}
+```
+
+### inorder 순회
+
+```c
+/*
+ * Inorder traversal of the BST whose root is node i: the left subtree,
+ * then the node, then the right subtree. Reads the values in ascending
+ * order. Put whatever should be done with each value where it is read.
+ */
+void inorder_traversal(int i) {
+    if (i == -1) { return; }              // empty subtree: nothing to read
+    inorder_traversal(nodes[i].left);
+    int value = nodes[i].data;            // the next value in ascending order
+    (void)value;                          // nothing is done with it yet
+    inorder_traversal(nodes[i].right);
+}
+```
+
+### 이진 탐색 트리에서 값 지우기
+
+```c
+/*
+ * Remove the node that the link *ptr leads to. ptr is the address of that
+ * link: a parent's left or right field, or the variable that holds the
+ * root index, as in bst_delete(&root). Does nothing if the link is empty.
+ *
+ * With at most one child, the link is redirected to that child, or to -1
+ * if there is none. With two children, the node takes the value of its
+ * inorder successor, the leftmost node of its right subtree, and the
+ * successor is removed instead. The successor has no left child, so the
+ * first case removes it.
+ *
+ * The removed node's slot stays in the pool and is not reused.
+ */
+void bst_delete(int *ptr) {
+    int i = *ptr;
+    if (i == -1) { return; }          // empty link: there is no node to remove
+    int l = nodes[i].left;
+    int r = nodes[i].right;
+    if (l == -1 || r == -1) {
+        if (l == -1) {
+            *ptr = r;                 // no left child: the right child, or -1, takes its place
+        } else {
+            *ptr = l;                 // only a left child: it takes the node's place
+        }
+        return;
+    }
+    int *next = &nodes[i].right;      // the link that leads to the successor
+    while (nodes[*next].left != -1) {
+        next = &nodes[*next].left;
+    }
+    nodes[i].data = nodes[*next].data;
+    bst_delete(next);                 // the successor has at most one child
+}
+```
