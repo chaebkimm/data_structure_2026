@@ -1,12 +1,15 @@
 /*
- * Left-leaning red-black tree: insert only.
+ * Left-leaning red-black tree: insert and delete-min.
  *
  * It is a 2-3 tree stored as a binary search tree. A red node shares one
  * 2-3 node with its parent:
  *   - a black node with no red child     = a 2-node (one key)
  *   - a black node with a red left child = a 3-node (two keys)
+ * While add() or delete_min() is running, a node may briefly grow to a
+ * 4-node (three keys) or a 5-node (four keys). Both are gone again
+ * before the call returns.
  *
- * Rules that hold after every add():
+ * Rules that hold after every add() and delete_min():
  *   1. A red node is always a left child (the tree "leans left").
  *   2. A red node never has a red child.
  *   3. Every path from the root down to an empty link passes the same
@@ -16,6 +19,12 @@
  *
  * Nodes live in a fixed array and refer to each other by index instead
  * of by pointer. Index -1 means "no node".
+ * 
+ * Functions that can change the top of a subtree take the address of
+ * the link that leads to it, so a rotation can rewrite that link.
+ *
+ * A node's color is the color of the link from its parent, so "red
+ * node" and "red link" mean the same thing.
  */
 
 enum { CAP = 12 };              /* the most nodes the pool can hold */
@@ -32,20 +41,20 @@ struct Rbtree_Node nodes[CAP];  /* the node pool */
 int nodes_size = 0;             /* slots used so far = next free index */
 
 /*
- * Puts key d in the next free slot and returns its index. Returns -1 if
- * the pool is full; the key is then not added.
+ * Take the next free slot in nodes[] and fill it in. A new node is red:
+ * it joins the 2-3 node above it.
+ * Returns the new node's index, or -1 if the pool is full.
  *
- * A new node is red: it joins the 2-3 node above it. Red adds no black
- * node to any path, so rule 3 cannot break. Rules 1 and 2 can, and
- * add_at() repairs them.
+ * Slots are never reused. A node removed by delete_min() keeps its slot,
+ * so the pool is full after CAP successful adds in total.
  */
-int new_node(int d) {
+int new_node(int val, int l, int r) {
     if (nodes_size == CAP) { return -1; }
-    int i = nodes_size++;
-    nodes[i].data = d;
-    nodes[i].is_red = 1;
-    nodes[i].left = -1;
-    nodes[i].right = -1;
+    int i = nodes_size++;             // use slot i, then advance the counter
+    nodes[i].data = val;
+    nodes[i].left = l;
+    nodes[i].right = r;
+    nodes[i].is_red = 1;              // new nodes start out red
     return i;
 }
 
@@ -53,132 +62,637 @@ int new_node(int d) {
  * Is node i red? An empty link (-1) counts as black. The i != -1 test
  * comes first, so nodes[-1] is never read.
  */
-int check_red(int i) {
+int is_red_node(int i) {
     return i != -1 && nodes[i].is_red;
 }
 
 /*
- * Adds val to the subtree whose top is node i, and returns the index of
- * that subtree's top afterwards. A rotation can change the top, so the
- * caller must store the result back into the link it followed.
+ * Rotations are only called on a red child, so the two keys stay in one
+ * 2-3 node and the red link just changes direction.
  */
-int add_at(int i, int val) {
-    /* Going down: a plain binary search tree insert. */
-    if (i == -1) {
-        return new_node(val);   /* empty link: the new red node goes here */
-    }
-    if (val == nodes[i].data) {
-        return i;               /* already in the tree: change nothing */
-    }
 
-    int l = nodes[i].left;      /* i's children; kept current from here on */
+/*
+ * Rotate left, with no test: the red right child r becomes the top and
+ * i becomes its red left child. r must exist. r takes i's color, so the
+ * node above sees no change. The callers decide when to rotate.
+ *
+ *        i (some color)         r (same color)
+ *       / \                    / \
+ *      l   r (red)  =>  (red) i   rr
+ *         / \                / \
+ *        rl  rr             l   rl
+ */
+void rotate_left(int *ptr) {
+    int i = *ptr;
     int r = nodes[i].right;
-
-    if (val < nodes[i].data) {
-        nodes[i].left = add_at(l, val);
-        l = nodes[i].left;      /* the left subtree may have a new top */
-    } else {
-        nodes[i].right = add_at(r, val);
-        r = nodes[i].right;     /* the right subtree may have a new top */
-    }
-
-    /*
-     * Coming back up: three repairs, always in this order. Throughout,
-     * i is the top of this subtree and l and r are its children, so each
-     * rotation ends by moving those names to the new shape. (The lines
-     * left commented out would move ll and rr as well. Nothing reads
-     * them afterwards, so they are not needed.)
-     */
-
-    /*
-     * 1. Rotate left: a red link leans right.
-     *
-     *        i                      r
-     *       / \                    / \
-     *      l   r (red)  =>  (red) i   rr
-     *         / \                / \
-     *        rl  rr             l   rl
-     *
-     * Same two keys in the same 2-3 node, now leaning left. r takes i's
-     * color, so the node above sees no change. The !check_red(l) test
-     * skips the case of two red children: step 3 handles that one
-     * without rotating.
-     */
-    if (check_red(r) && !check_red(l)) {
-        int rl = nodes[r].left;             /* the keys between i and r */
-        nodes[r].left = i;                  /* i goes under r ... */
-        nodes[i].right = rl;                /* ... and gets rl */
-        nodes[r].is_red = nodes[i].is_red;  /* r takes i's color */
-        nodes[i].is_red = 1;                /* i is r's red left child */
-
-        /* Rename for the new shape: r is the top, the old top its left
-           child. Save the old top in l before i changes. */
-        /* int ll = l; */
-        l = i;
-        i = r;
-        r = nodes[i].right;
-    }
-
-    /*
-     * 2. Rotate right: two red links in a row on the left.
-     *
-     *              i                    l
-     *             / \                 /   \
-     *      (red) l   r    =>   (red) ll     i (red)
-     *           / \                        / \
-     *    (red) ll  lr                     lr  r
-     *
-     * l, the middle of the three keys, becomes the top. Both of its
-     * children are now red, so step 3 always follows.
-     */
-    if (check_red(l)) {         /* l is red, so it exists: nodes[l] is safe */
-        int ll = nodes[l].left;
-        if (check_red(ll)) {
-            int lr = nodes[l].right;            /* the keys between l and i */
-            nodes[l].right = i;                 /* i goes under l ... */
-            nodes[l].is_red = nodes[i].is_red;  /* l takes i's color */
-            nodes[i].left = lr;                 /* ... and gets lr */
-            nodes[i].is_red = 1;                /* i is l's red right child */
-
-            /* Rename for the new shape: l is the top, the old top its
-               right child. Save the old top in r before i changes. */
-            /* int rr = r; */
-            r = i;
-            i = l;
-            l = ll;
-            /* ll = nodes[i].left; */
-        }
-    }
-
-    /*
-     * 3. Flip colors: both children are red. That is three keys in one
-     * node, one more than a 2-3 node may hold, so split it. The children
-     * turn black (two separate nodes) and i turns red (the middle key
-     * moves up into the parent's node). No link changes, and the number
-     * of black nodes on every path stays the same. If i turning red
-     * breaks rule 1 or 2 one level up, the caller's own three checks
-     * repair it.
-     */
-    if (check_red(l) && check_red(r)) {
-        nodes[l].is_red = 0;
-        nodes[r].is_red = 0;
-        nodes[i].is_red = 1;
-    }
-
-    return i;
+    int rl = nodes[r].left;             /* the keys between i and r */
+    nodes[r].left = i;                  /* i goes under r ... */
+    nodes[i].right = rl;                /* ... and gets rl */
+    nodes[r].is_red = nodes[i].is_red;  /* r takes i's color */
+    nodes[i].is_red = 1;                /* i becomes red */
+    *ptr = r;                           /* the link to i now leads to r */
 }
 
 /*
- * Adds val to the tree and returns the root, which a rotation may have
- * changed. Start with root = -1 (an empty tree) and always call it as
- *     root = add(root, val);
+ * Rotate right, with no test: the mirror image. The red left child l
+ * becomes the top and i becomes its red right child. l must exist.
+ *
+ *              i (some color)       l (same color)
+ *             / \                  / \
+ *      (red) l   r    =>         ll   i (red)
+ *           / \                      / \
+ *          ll  lr                   lr  r
  */
-int add(int root, int val) {
-    root = add_at(root, val);
-    if (root != -1) {           /* -1: an empty tree and a full pool */
-        nodes[root].is_red = 0; /* rule 4. When a flip has just turned the
-                                   root red, this is the tree growing one
-                                   level. */
+void rotate_right(int *ptr) {
+    int i = *ptr;
+    int l = nodes[i].left;
+    int lr = nodes[l].right;            /* the keys between l and i */
+    nodes[l].right = i;                 /* i goes under l ... */
+    nodes[i].left = lr;                 /* ... and gets lr */
+    nodes[l].is_red = nodes[i].is_red;  /* l takes i's color */
+    nodes[i].is_red = 1;                /* i becomes red */
+    *ptr = l;                           /* the link to i now leads to l */
+}
+
+/*
+ * Lean left: when the 3-node (i-r) or 4-node (i-r-parent) is leaning
+ * right, rotate it to lean left.
+ *
+ *    i         
+ *   / \                      good to go                    
+ *  l   r (black or none)     
+ *
+ *          i         
+ *         / \                good to go                    
+ *  (red) l   r (red)     
+ * 
+ *                   i (some color)                 r (same color)
+ *                  / \                            / \
+ * (black or none) l   r (red)      =>      (red) i   rr
+ *                    / \                        / \
+ *                   rl  rr     (black or none) l   rl
+ *
+ * Same two keys in the same 2-3 node, now leaning left. r takes i's
+ * color, so the node above sees no change. The !is_red_node(l) test
+ * skips the case of two red children: eject_middle handles that one
+ * without rotating.
+ */
+void lean_left(int *ptr) {
+    int i = *ptr;
+    int l = nodes[i].left;
+    int r = nodes[i].right;
+    if (is_red_node(r) && !is_red_node(l)) {
+        rotate_left(ptr);       /* *ptr changes only when we rotate */
     }
-    return root;
+}
+
+/*
+ * Balance 4-node: when the 4-node (ll-l-i) is leaning left, rotate to balance. 
+ *
+ *              i      
+ *             / \     good to go
+ *    (black) l   r   
+ *
+ *              i     
+ *             / \    
+ *      (red) l   r   good to go
+ *           / \      
+ *  (black) ll  lr    
+ * 
+ * 
+ *              i (should be black) l (should be black)
+ *             / \                 / \
+ *      (red) l   r    =>   (red) ll  i (red)
+ *           / \                     / \
+ *    (red) ll  lr                  lr  r
+ *
+ * l, the middle of the three keys, becomes the top. Both of its
+ * children are now red, so eject_middle always follows.
+ */
+void balance_4node(int *ptr) {
+    int i = *ptr;
+    int l = nodes[i].left;
+    if (is_red_node(l)) {         /* l is red, so it exists: nodes[l] is safe */
+        int ll = nodes[l].left;
+        if (is_red_node(ll)) {
+            rotate_right(ptr);  /* *ptr changes only when we rotate */
+        }
+    }
+}
+
+/*
+ * Eject middle: both children are red. That is three keys in one
+ * node, one more than a 2-3 node may hold, so split it. The children
+ * turn black (two separate nodes) and i turns red (the middle key
+ * moves up into the parent's node). No link changes, and the number
+ * of black nodes on every path stays the same. If i turning red
+ * breaks rule 1 or 2 one level up, the caller's own three checks
+ * repair it.
+ *
+ *              i (black)                  i (red)
+ *             / \                        / \
+ *      (red) l   r (red)   =>   (black) l   r (black)
+ */
+void eject_middle(int *ptr) {
+    int i = *ptr;
+    int l = nodes[i].left;
+    int r = nodes[i].right;
+
+    /*
+     * When both children are red, i is always black, so the first test
+     * is only a safeguard.
+     */
+    if (!is_red_node(i) && is_red_node(l) && is_red_node(r)) {
+        nodes[i].is_red = 1;
+        nodes[l].is_red = 0;
+        nodes[r].is_red = 0;
+    }
+}
+
+/*
+ * Coming back up: three repairs, always in this order. Each one tests
+ * for its own case and leaves the subtree alone otherwise. A rotation
+ * writes the new top back through ptr, so the next repair starts from
+ * the right node.
+ * 
+ * 
+ *      (black) i      
+ *             / \     
+ *    (black) l   r (black or none)     good to go
+ * 
+ * 
+ *              (black) i      
+ *                     / \     
+ *              (red) l   r (black or none)    good to go
+ *                   / \       
+ *  (black or none) ll  lr     
+ * 
+ * 
+ *                   i (some color)                 r (same color)
+ *                  / \                            / \
+ * (black or none) l   r (red)      =>      (red) i   rr
+ *                    / \                        / \
+ *                   rl  rr     (black or none) l   rl
+ *
+ *  
+ *      (black) i              (red) l
+ *             / \                  / \
+ *      (red) l   r    =>  (black) ll  i (black)
+ *           / \                      / \
+ *    (red) ll  lr                   lr  r
+ * 
+ * 
+ *      (black) i                  (red) i
+ *             / \                      / \
+ *      (red) l   r (red)   => (black) l   r (black)
+ *           / \                      / \
+ *          ll  lr                   ll  lr
+ */
+void fix_up(int *ptr) {
+    /*
+     * Lean left: when the 3-node (i-r) or 4-node (i-r-parent) is leaning
+     * right, rotate it to lean left.
+     *
+     *                   i (some color)                 r (same color)
+     *                  / \                            / \
+     * (black or none) l   r (red)      =>      (red) i   rr
+     *                    / \                        / \
+     *                   rl  rr     (black or none) l   rl
+     *
+     * A right-leaning red link is fixed to lean left.
+     */
+    lean_left(ptr);
+
+    /*
+     * Balance 4-node: when the 4-node (ll-l-i) is leaning left, rotate to
+     * balance.
+     *
+     *      (black) i           (black) l
+     *             / \                 / \
+     *      (red) l   r    =>   (red) ll  i (red)
+     *           / \                     / \
+     *    (red) ll  lr                  lr  r
+     *
+     * A left-leaning 4-node is fixed to be balanced.
+     */
+    balance_4node(ptr);
+
+    /*
+     * Eject middle: split the 4-node by passing a red link up the tree.
+     *
+     *              i (black)                  i (red)
+     *             / \          =>            / \
+     *      (red) l   r (red)        (black) l   r (black)
+     *
+     * A balanced 4-node becomes two separate 2-nodes, and the middle key
+     * moves up into the parent's node.
+     */
+    eject_middle(ptr);
+}
+
+/*
+ * Adds val to the subtree whose top is the node *ptr leads to. A rotation
+ * can change the top, so the new top is written back through ptr.
+ */
+void add_at(int *ptr, int val) {
+    /* Going down: a plain binary search tree insert. */
+    int i = *ptr;
+    if (i == -1) {
+        *ptr = new_node(val, -1, -1);   /* empty link: new red node goes here */
+        return;
+    }
+    if (val == nodes[i].data) {
+        return;                 /* already in the tree: change nothing */
+    }
+
+    if (val < nodes[i].data) {
+        add_at(&nodes[i].left, val);
+    } else {
+        add_at(&nodes[i].right, val);
+    }
+
+    fix_up(ptr);                  /* repair any violations of rules 1-3 */
+}
+
+/*
+ * Adds val to the tree and returns nothing. A rotation can change the
+ * root, so the root index is updated through root_ptr. Start with
+ * root = -1 (an empty tree) and always call it as
+ *     add(&root, val);
+ */
+void add(int *root_ptr, int val) {
+    add_at(root_ptr, val);
+    if (*root_ptr != -1) {           /* -1: an empty tree and a full pool */
+        nodes[*root_ptr].is_red = 0; /* rule 4. When eject_middle has just
+                                        turned the root red, this is the tree
+                                        growing one level. */
+    }
+}
+
+/*
+ * Delete minimum: the smallest key is at the bottom of the left spine,
+ * so start at the root and keep stepping left.
+ *
+ * Removing a key that sits alone in a 2-node would shorten that path by
+ * one black node and break rule 3. So before each step down, make sure
+ * the node we step into has a spare key:
+ *   - The left child is not a 2-node: just step down.
+ *   - The left child is a 2-node: merge this node's key with both
+ *     children. If the right child was a 3-node, that makes a 5-node:
+ *     split it, which leaves the left child as a 3-node.
+ * At the bottom, the smallest key shares its node with another key (or
+ * is the last key in the tree), so removing it keeps rule 3. On the way
+ * back up, fix_up repairs what the merges left behind: right-leaning
+ * red links and 4-nodes.
+ */
+
+/*
+ * Is node i a real black node? An empty link (-1) gives 0 here, just as
+ * it does in is_red_node, so use this only where "exists and is black" is
+ * what you mean. The i != -1 test comes first, so nodes[-1] is never read.
+ */
+int is_black_node(int i) {
+    return i != -1 && !nodes[i].is_red;
+}
+
+/*
+ * Merge: i's key comes down and joins both children in one node.
+ * Only called when both children exist and are black.
+ * A black left child forces a black right sibling (rules 1 and 3). 
+ * 
+ *                i (root or red)             i (black)        
+ *               / \             =>          / \             
+ *      (black) l   r (black)         (red) l   r (red)        
+ * 
+ */
+void merge_to_children(int *ptr) {
+    int i = *ptr;
+    int l = nodes[i].left;
+    int r = nodes[i].right;
+    nodes[i].is_red = 0;
+    nodes[l].is_red = 1;
+    nodes[r].is_red = 1;
+}
+
+/*
+ * Only called right after merge_to_children, so both children exist and
+ * are red. If the right child already had a red left child (rl), the
+ * merged node holds four keys: l, i, rl, r. That is a 5-node, one key
+ * too many, so bring rl to the top and split there. rl moves up into
+ * the parent's node, i stays below with l, and r is on its own again.
+ * 
+ *       (black) i                  
+ *             /   \                
+ *      (red) l     r (red)     good to go  
+ *           / \   / \              
+ * (black) ll  lr  rl rr (black)         
+ *        (black) (black)             
+ * 
+ * 
+ *       (black) i                      (red)  rl             
+ *             /   \                         /   \            
+ *      (red) l     r (red)    =>   (black) i     r (black)   
+ *           / \   / \                     / \   / \          
+ * (black) ll  lr  rl rr (black)   (red) l  rll rlr rr (black)        
+ *        (black) /\(red)               /\(black)(black)  
+ *              rll rlr                ll lr
+ *          (black) (black)       (black) (black)
+ */
+void split_5node_left(int *ptr) {
+    int i = *ptr;
+    int r = nodes[i].right;
+    int rl = nodes[r].left;
+    if (is_red_node(rl)) {
+        /*
+         * Rotate the 5-node at r to move r to the right
+         * 
+         *         (black) i                     (black) i             
+         *               /   \                         /   \           
+         *        (red) l     r (red)    =>     (red) l     rl (red)    
+         *             / \   / \                     / \   / \         
+         *   (black) ll  lr  rl rr (black)  (black) ll  lr rll r (red)       
+         *          (black) /\(red)              (black)(black)/\ 
+         *                rll rlr                            rlr rr           
+         *            (black) (black)                    (black) (black)                  
+         */
+        rotate_right(&nodes[i].right);  /* rl above r */
+
+        /*
+         * Rotate the 5-node at i to move i to the left
+         * 
+         *       (black) i                  (black)  rl             
+         *             /   \                       /   \           
+         *      (red) l     rl (red)   =>   (red) i     r (red)    
+         *           / \   / \                   / \   / \         
+         *         ll  lr rll r                 l rll rlr rr       
+         *   (black)(black)(black)(red)   (red)(black)(black)(black)
+         */
+        rotate_left(ptr);               /* rl above i: rl is the new top */
+
+        /*
+         * eject the 5-node root rl to split into left 3-node and right 2-node.
+         * 
+         *     (black)  rl                     (red)  rl              
+         *            /   \                         /   \             
+         *     (red) i     r (red)      => (black) i     r (black)     
+         *          / \   / \                     / \   / \          
+         *         l rll rlr rr                  l rll rlr rr        
+         *   (red)(black)(black)(black)    (red)(black)(black)(black) 
+         */        
+        eject_middle(ptr);              /* rl turns red, i and r turn black */
+    }
+}
+
+/*
+ * Make sure that the left child is not a 2-node. 
+ *
+ *               i                  
+ *             /   \                
+ *      (red) l     r (black)        good to go
+ *           / \   / \              
+ *         ll  lr  rl rr            
+ *  (black)(black)(black)(black)            
+ * 
+ *               i                  
+ *             /   \                
+ *    (black) l     r (black)        good to go
+ *           / \   / \              
+ *         ll  lr  rl rr            
+ *    (red)(black)(black)(black)            
+ * 
+ * (red or root) i                       (black) i               
+ *             /   \                           /   \             
+ *    (black) l     r (black)   =>      (red) l     r (red)     
+ *           / \   / \                       / \   / \           
+ *         ll  lr  rl rr                   ll  lr  rl rr         
+ *  (black)(black)(black)(black)    (black)(black)(black)(black)         
+ * 
+ * (red or root) i                     (red)  rl             
+ *             /   \                        /   \            
+ *    (black) l     r (black)   =>  (black) i     r (black)   
+ *           / \   / \                    / \   / \          
+ *         ll  lr  rl rr                 l rll rlr rr        
+ *   (black)(black)(red)(black)    (red)(black)(black)(black)              
+ */
+void prepare_left(int *ptr) {
+    int i = *ptr;
+    int l = nodes[i].left;
+    if (is_black_node(l) && !is_red_node(nodes[l].left)) {
+        /*
+         * The left child is a 2-node: it is black and has no red left child.
+         * An empty link below it counts as "not red", so the grandchild test
+         * must be !is_red_node, not is_black_node.
+         */
+        merge_to_children(ptr);
+        split_5node_left(ptr);
+    }
+}
+
+/*
+ * Removes the smallest key from the subtree whose top is the node *ptr
+ * leads to. Going down, it makes sure the next node on the left has a
+ * spare key before stepping into it. Coming back up, fix_up repairs
+ * each node on the path. The new top is written back through ptr.
+ */
+void delete_min_at(int *ptr) {
+    int i = *ptr;
+    if (i == -1) { return; }          // empty link: there is no node to remove
+
+    int l = nodes[i].left;
+    if (l == -1) {
+        /*
+         * No left child: i holds the smallest key. 
+         * Because of rule 1 and rule 3, it has no right child either.
+         */
+        *ptr = nodes[i].right; /* always -1 */
+        return;
+    }
+    /*
+     * Make sure the left child has a spare key
+     */
+    prepare_left(ptr);
+    i = *ptr;                     // the top may be new
+
+    delete_min_at(&nodes[i].left);
+    fix_up(ptr);
+}
+
+/*
+ * Removes the smallest key from the tree. The root can change, so pass
+ * its address:
+ *     delete_min(&root);
+ * An empty tree stays empty.
+ */
+void delete_min(int *ptr) {
+    delete_min_at(ptr);
+    if (*ptr != -1) {
+        nodes[*ptr].is_red = 0; /* rule 4. The top can come back red after
+                                   merge and split, or when the root
+                                   is split again on the way up. */
+    }
+}
+
+
+/*
+ * Only called right after merge_to_children, so both children exist and
+ * are red. If the left child already had a red left child (ll), the
+ * merged node holds four keys: ll, l, i, r. That is a 5-node, one key
+ * too many, so bring l to the top and split there. l moves up into
+ * the parent's node, i stays below with r, and ll is on its own again.
+ * 
+ *       (black) i                  
+ *             /   \                
+ *      (red) l     r (red)     good to go  
+ *           / \   / \              
+ * (black) ll  lr  rl rr (black)         
+ *        (black) (black)             
+ * 
+ * 
+ *       (black) i                      (red)  l             
+ *             /   \                         /   \            
+ *      (red) l     r (red)    =>  (black) ll     i (black)   
+ *           / \   / \                     / \   / \          
+ *   (red) ll  lr  rl rr (black) (black) lll llr lr r (red)        
+ *        /\ (black)(black)           (black)(black)/\  
+ *     lll llr                                    rl rr
+ * (black) (black)                           (black) (black)
+ */
+void split_5node_right(int *ptr) {
+    int i = *ptr;
+    int l = nodes[i].left;
+    int ll = nodes[l].left;
+    if (is_red_node(ll)) {
+        /*
+         * Rotate the 5-node at i to move i to the right
+         * 
+         *         (black) i                     (black) l               
+         *               /   \                         /   \              
+         *        (red) l     r (red)    =>    (red) ll     i (red)       
+         *             / \   / \                     / \   / \            
+         *     (red) ll  lr  rl rr (black) (black) lll llr lr r (red)        
+         *          /\ (black)(black)            (black)(black)/\         
+         *       lll llr                                     rlr rr           
+         *   (black) (black)                             (black) (black)                   
+         */
+        rotate_right(ptr);  /* l above i */
+
+        /*
+         * eject the 5-node root rl to split into left 3-node and right 2-node.
+         * 
+         *        (black) l                         (red) l                           
+         *              /   \                           /   \                          
+         *      (red) ll     i (red)          (black) ll     i (black)             
+         *            / \   / \         =>            / \   / \                      
+         *  (black) lll llr lr r (red)      (black) lll llr lr r (red)          
+         *        (black)(black)/\                (black)(black)/\                                         
+         *                    rlr rr                          rlr rr       
+         *                (black) (black)                 (black) (black)                                
+         */
+        eject_middle(ptr);              /* rl turns red, i and r turn black */
+    }
+}
+
+/*
+ * Make sure that the right child is not a 2-node. 
+ * Red link leaned to right in this context. 
+ *
+ *               i                  
+ *             /   \                
+ *    (black) l     r (red)        good to go
+ *           / \   / \              
+ *         ll  lr  rl rr            
+ *  (black)(black)(black)(black)            
+ * 
+ *               i                  
+ *             /   \                
+ *    (black) l     r (black)        good to go
+ *           / \   / \              
+ *         ll  lr  rl rr            
+ *  (black)(black)(black)(red)            
+ * 
+ * (red or root) i                       (black) i               
+ *             /   \                           /   \             
+ *    (black) l     r (black)   =>      (red) l     r (red)     
+ *           / \   / \                       / \   / \           
+ *         ll  lr  rl rr                   ll  lr  rl rr         
+ *  (black)(black)(black)(black)    (black)(black)(black)(black)         
+ * 
+ * (red or root) i                     (red)  l             
+ *             /   \                        /   \            
+ *    (black) l     r (black)   => (black) ll    i (black)   
+ *           / \   / \                    / \   / \          
+ *         ll  lr  rl rr               lll llr lr r        
+ *   (red)(black)(black)(black) (black)(black)(black)(red)              
+ */
+void prepare_right(int *ptr) {
+    int i = *ptr;
+    int r = nodes[i].right;
+    if (is_black_node(r) && !is_red_node(nodes[r].right)) {
+        /*
+         * The right child is a 2-node: it is black and has no red right child.
+         * An empty link below it counts as "not red", so the grandchild test
+         * must be !is_red_node, not is_black_node.
+         */
+        merge_to_children(ptr);
+        split_5node_right(ptr);
+    }
+}
+
+
+/*
+ * Lean right: when the 3-node (l-i) is leaning
+ * left, rotate it to lean right.
+ *
+ *                    i         
+ *                   / \      good to go                    
+ *  (black or none) l   r      
+ *
+ *          i         
+ *         / \                good to go                    
+ *  (red) l   r (red)     
+ * 
+ *         i (some color)                  l (same color)
+ *        / \                             / \
+ * (red) l   r (black)      =>          ll   i (red)
+ *      / \                                 / \
+ *    ll  lr                               lr  r (black)
+ *
+ * Same two keys in the same 2-3 node, now leaning right. l takes i's
+ * color, so the node above sees no change. 
+ */
+void lean_right(int *ptr) {
+    int i = *ptr;
+    int l = nodes[i].left;
+    int r = nodes[i].right;
+    if (is_red_node(l) && !is_red_node(r)) {
+        rotate_right(ptr);       /* *ptr changes only when we rotate */
+    }
+}
+
+void delete_at(int *ptr, int val) {
+    int i = *ptr;
+    if (i == -1) { return; }          // empty link: there is no node to remove
+
+    if (val < nodes[i].data) {
+        prepare_left(ptr);
+        i = *ptr;                     // the top may be new
+        delete_at(&nodes[i].left, val);
+    } else if (val > nodes[i].data) {
+        lean_right(ptr);              // lean right since moving towards right
+        prepare_right(ptr);
+        i = *ptr;                     // the top may be new
+        delete_at(&nodes[i].right, val);
+    } else {
+
+    }
+    fix_up(ptr);
+}
+
+void delete(int *root_ptr, int val) {
+    delete_at(root_ptr, val);
+    if (*root_ptr != -1) {
+        nodes[*root_ptr].is_red = 0; /* rule 4. The top can come back red after
+                                        merge and split, or when the root
+                                        is split again on the way up. */
+    }
 }
