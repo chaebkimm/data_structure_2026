@@ -166,7 +166,7 @@ Keep the current node index, starting from the root index. Check it for the empt
 
 ### Which link do we remember when we insert?
 
-Walk down as in a search, and before each step remember the address of the child link about to be followed. An existing item returns its node index even when the pool is full. A missing item requires a free slot, and its index is stored through the remembered address, which is the empty link where the search ended. If allocation fails, the link stays empty and the call returns `-1`. In an empty tree no link was followed, so nothing is stored: save the index returned by that first successful insertion as the root. Later successful insertions return the index of the node holding the item, which must not replace the root.
+Take the address of the link that leads to the root: the variable holding the root index. While that link leads to a node, compare the new item with the node's item. An equal item ends the call with nothing added. An unequal one replaces the address with that of the node's left or right link, whichever the comparison selects. When the link is empty, allocate a node and store its index through the address; allocating only then means a repeated item never uses a slot. In an empty tree the address is that of the root variable, so the new node becomes the root with no special case. The call returns nothing. If the pool is full, allocation yields `-1`, so the link stays empty and the tree is unchanged; a search afterwards shows whether the item is present.
 
 ### How do we visit every node in order?
 
@@ -192,7 +192,7 @@ The expression `nodes[i].right` selects the node in slot `i` and reads its `righ
 
 ### How can a variable remember a link?
 
-`&nodes[i].left` is the address of the left link of the node in slot `i`, and an `int *` variable such as `ptr` can hold it. `*ptr` then means that link itself: reading `*ptr` gives the child's index, and assigning to `*ptr` changes the link in the pool. `NULL` is the value of a pointer that holds no address. The address of the variable holding the root index, `&root`, works the same way, which is how removal can change the root.
+`&nodes[i].left` is the address of the left link of the node in slot `i`, and an `int *` variable such as `ptr` can hold it. `*ptr` then means that link itself: reading `*ptr` gives the child's index, and assigning to `*ptr` changes the link in the pool. The address of the variable holding the root index, `&root`, works the same way, which is how insertion and removal can change the root.
 
 ### Why is `value` cast to `void`?
 
@@ -203,8 +203,6 @@ In `inorder_traversal` the item is read into `value` and not used. `(void)value;
 ### Data in an array
 
 ```c
-#include <stdlib.h>
-
 /*
  * Searching sorted data three ways: linear search, binary search,
  * and a binary search tree (BST) built from the same array.
@@ -346,34 +344,26 @@ int bst_search(int i, int val) {
 
 ```c
 /*
- * Insert val into the BST whose root is node i.
- * Returns the index of the node holding val:
- *   - the existing node, if val is already in the tree (nothing is added)
- *   - the new node, otherwise
- *   - -1, if the node pool is full
- * If the tree is empty (i == -1), the new node is the root, so the caller
- * must keep the returned index as the root.
+ * Insert val into a BST. ptr is the address of the link that leads to the
+ * tree's root: usually the variable that holds the root index, as in
+ * bst_add(&root, val). An empty tree needs no special case, because the
+ * new node's index is stored through that address.
  */
-int bst_add(int i, int val) {
-    int *ptr = NULL;                  // the link that led to node i; NULL while i is the root
-    while (i != -1) {                 // walk down exactly as bst_search does
+void bst_add(int *ptr, int val) {
+    while (*ptr != -1) {              // *ptr is the node being examined
+        int i = *ptr;
         if (val == nodes[i].data) {
-            return i;                 // duplicate: do not insert it again
+            return;                   // duplicate: do not insert it again
         }
         if (val < nodes[i].data) {
-            ptr = &nodes[i].left;
+            ptr = &nodes[i].left;     // move on to the link we follow
         } else {
-            ptr = &nodes[i].right;
+            ptr = &nodes[i].right;    // move on to the link we follow
         }
-        i = *ptr;
     }
-    // i == -1 here: *ptr is the empty link where val belongs.
+    // *ptr == -1 here: this is the empty link where val belongs.
     // Allocating only now means a duplicate never uses up a slot.
-    int node = new_node(val, -1, -1);
-    if (ptr != NULL) {                // ptr == NULL means the tree was empty
-        *ptr = node;                  // if the pool is full, node is -1 and the link stays -1
-    }
-    return node;
+    *ptr = new_node(val, -1, -1);
 }
 ```
 

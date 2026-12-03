@@ -166,7 +166,7 @@ root 인덱스에서 시작해 현재 노드의 인덱스를 기억한다. 노�
 
 ### 새 값을 넣을 때 어느 연결을 기억할까?
 
-탐색할 때처럼 내려가되, 자식으로 이동하기 전에 따라갈 자식 연결의 주소를 기억한다. 이미 있는 값을 만나면 풀이 가득 차 있어도 그 노드의 인덱스를 반환한다. 없는 값을 넣으려면 빈 슬롯이 하나 필요하다. 새 노드를 배정하면 기억해 둔 주소에 그 인덱스를 써서 탐색이 끝난 빈 연결이 새 노드를 가리키게 한다. 배정에 실패하면 연결은 빈 채로 남고 호출은 `-1`을 반환한다. 빈 트리에서는 따라온 자식 연결이 없으므로 호출한 쪽에서 첫 삽입에 성공했을 때 반환된 인덱스를 root로 보관한다. 이후 삽입에 성공하면 넣으려던 값이 있는 노드의 인덱스가 반환되므로 그 값으로 root를 바꾸지 않는다.
+먼저 root 인덱스를 담은 변수의 주소를 받는다. 이 변수가 root로 이어지는 첫 연결이다. 연결이 가리키는 노드의 값과 넣으려는 값을 비교한다. 같으면 아무것도 추가하지 않고 호출을 끝낸다. 넣으려는 값이 더 작으면 왼쪽 자식 연결의 주소를, 더 크면 오른쪽 자식 연결의 주소를 기억하고 같은 과정을 반복한다. 빈 연결에 이르면 새 노드를 배정하고 그 주소에 새 노드의 인덱스를 쓴다. 이때만 노드를 배정하므로 중복된 값은 슬롯을 쓰지 않는다. 트리가 처음부터 비어 있으면 기억한 주소가 root 변수의 주소이므로 같은 방법으로 새 노드가 root가 된다. 삽입 함수는 값을 반환하지 않는다. 풀이 가득 차 있으면 노드 배정 결과가 `-1`이어서 연결은 빈 채로 남고 트리도 그대로다. 호출이 끝난 뒤 그 값이 트리에 있는지는 탐색으로 확인할 수 있다.
 
 ### 모든 노드를 어떻게 순서대로 방문할까?
 
@@ -192,7 +192,7 @@ root 인덱스에서 시작해 현재 노드의 인덱스를 기억한다. 노�
 
 ### 변수에 연결의 주소를 어떻게 기억할까?
 
-`&nodes[i].left`는 슬롯 `i`에 있는 노드의 왼쪽 자식 필드의 주소다. `ptr`처럼 `int *` 형식으로 선언한 변수에 이 주소를 저장하면 `*ptr`는 그 필드 자체를 뜻한다. 따라서 `*ptr`의 값은 자식 인덱스이고, `*ptr`에 새 인덱스를 대입하면 풀에 저장된 자식 연결이 바뀐다. `NULL`은 포인터가 아무 곳도 가리키지 않을 때의 값이다. root 인덱스를 담은 변수의 주소인 `&root`도 같은 방식으로 쓸 수 있어 삭제 함수 안에서 root를 바꿀 수 있다.
+`&nodes[i].left`는 슬롯 `i`에 있는 노드의 왼쪽 자식 필드의 주소다. `ptr`처럼 `int *` 형식으로 선언한 변수에 이 주소를 저장하면 `*ptr`는 그 필드 자체를 뜻한다. 따라서 `*ptr`의 값은 자식 인덱스이고, `*ptr`에 새 인덱스를 대입하면 풀에 저장된 자식 연결이 바뀐다. root 인덱스를 담은 변수의 주소인 `&root`도 같은 방식으로 쓸 수 있어 삽입 함수와 삭제 함수 모두 root를 바꿀 수 있다.
 
 ### `value`를 왜 `void`로 형 변환할까?
 
@@ -203,8 +203,6 @@ root 인덱스에서 시작해 현재 노드의 인덱스를 기억한다. 노�
 ### 배열에 저장된 데이터
 
 ```c
-#include <stdlib.h>
-
 /*
  * Searching sorted data three ways: linear search, binary search,
  * and a binary search tree (BST) built from the same array.
@@ -346,34 +344,26 @@ int bst_search(int i, int val) {
 
 ```c
 /*
- * Insert val into the BST whose root is node i.
- * Returns the index of the node holding val:
- *   - the existing node, if val is already in the tree (nothing is added)
- *   - the new node, otherwise
- *   - -1, if the node pool is full
- * If the tree is empty (i == -1), the new node is the root, so the caller
- * must keep the returned index as the root.
+ * Insert val into a BST. ptr is the address of the link that leads to the
+ * tree's root: usually the variable that holds the root index, as in
+ * bst_add(&root, val). An empty tree needs no special case, because the
+ * new node's index is stored through that address.
  */
-int bst_add(int i, int val) {
-    int *ptr = NULL;                  // the link that led to node i; NULL while i is the root
-    while (i != -1) {                 // walk down exactly as bst_search does
+void bst_add(int *ptr, int val) {
+    while (*ptr != -1) {              // *ptr is the node being examined
+        int i = *ptr;
         if (val == nodes[i].data) {
-            return i;                 // duplicate: do not insert it again
+            return;                   // duplicate: do not insert it again
         }
         if (val < nodes[i].data) {
-            ptr = &nodes[i].left;
+            ptr = &nodes[i].left;     // move on to the link we follow
         } else {
-            ptr = &nodes[i].right;
+            ptr = &nodes[i].right;    // move on to the link we follow
         }
-        i = *ptr;
     }
-    // i == -1 here: *ptr is the empty link where val belongs.
+    // *ptr == -1 here: this is the empty link where val belongs.
     // Allocating only now means a duplicate never uses up a slot.
-    int node = new_node(val, -1, -1);
-    if (ptr != NULL) {                // ptr == NULL means the tree was empty
-        *ptr = node;                  // if the pool is full, node is -1 and the link stays -1
-    }
-    return node;
+    *ptr = new_node(val, -1, -1);
 }
 ```
 
