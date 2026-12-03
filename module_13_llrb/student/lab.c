@@ -118,19 +118,19 @@ void rotate_right(int *ptr) {
  * Lean left: when the 3-node (i-r) or 4-node (i-r-parent) is leaning
  * right, rotate it to lean left.
  *
- *    i
- *   / \                      good to go
- *  l   r (black or none)
+ *        i
+ *       / \                      good to go
+ *      l   r (black or none)
+ *      
+ *              i
+ *             / \                good to go
+ *      (red) l   r (red)
  *
- *          i
- *         / \                good to go
- *  (red) l   r (red)
- *
- *                   i (some color)                 r (same color)
- *                  / \                            / \
- * (black or none) l   r (red)      =>      (red) i   rr
- *                    / \                        / \
- *                   rl  rr     (black or none) l   rl
+ *                        i (some color)                 r (same color)
+ *                       / \                            / \
+ *      (black or none) l   r (red)      =>      (red) i   rr
+ *                         / \                        / \
+ *                        rl  rr     (black or none) l   rl
  *
  * Same two keys in the same 2-3 node, now leaning left. r takes i's
  * color, so the node above sees no change. The !is_red_node(l) test
@@ -753,7 +753,7 @@ void delete_at(int *ptr, int val) {
 
         /* If that moved i down to the right, find it again there. */
         if (i != *ptr) {
-            int l = *ptr;
+            /* assert l == *ptr */
             delete_at(&nodes[l].right, val);
         } else {
             /*
