@@ -214,8 +214,8 @@ In `inorder_traversal` the item is read into `value` and not used. `(void)value;
 
 enum { CAP = 12 };                    // capacity of arr[] and of the node pool
 
-int arr[CAP] = {1, 3, 5, 7, 9, 11};   // sorted ascending; unused slots are 0
-int front = 0, rear = 5;              // valid data is arr[front..rear], inclusive
+int arr[CAP] = {1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21};
+int front = 0, rear = 10;             // valid data is arr[front..rear], inclusive
 ```
 
 ### Linear search

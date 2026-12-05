@@ -214,8 +214,8 @@ root 인덱스에서 시작해 현재 노드의 인덱스를 기억한다. 노�
 
 enum { CAP = 12 };                    // capacity of arr[] and of the node pool
 
-int arr[CAP] = {1, 3, 5, 7, 9, 11};   // sorted ascending; unused slots are 0
-int front = 0, rear = 5;              // valid data is arr[front..rear], inclusive
+int arr[CAP] = {1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21};
+int front = 0, rear = 10;             // valid data is arr[front..rear], inclusive
 ```
 
 ### 선형 탐색
