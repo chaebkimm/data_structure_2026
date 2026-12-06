@@ -9,7 +9,7 @@
 - 이진 탐색 트리 만들기
 - 이진 탐색 트리에서 데이터 찾기
 - 이진 탐색 트리에 데이터 추가하기
-- 이진 탐색 트리의 데이터 읽기
+- 이진 탐색 트리의 데이터 삭제하기
 
 ## 배열에서 데이터 찾기
 
@@ -109,77 +109,84 @@ int conv_bst(int lo, int hi) {
 }
 ```
 
-## 이진 탐색 트리에서 데이터 찾기
+## 데이터의 해당 자리 찾기
 
-- 찾는 데이터를 현재 노드와 비교한다.
-- 같으면 노드의 인덱스를 반환한다.
-- 더 작으면 왼쪽 자식에서 반복한다. 
-- 더 크면 오른쪽 자식에서 반복한다.
-- 반복할 자식이 없으면 찾는 데이터가 트리에 없다고 판정한다.
-
-## 탐색 트리에서 데이터 찾는 C 코드
-
-```c
-int bst_search(int i, int val) {
-    while (i != -1) {
-        if (val == nodes[i].data) { 
-            return i; 
-        } 
-        if (val < nodes[i].data) {
-            i = nodes[i].left;
-        } else {
-            i = nodes[i].right;
-        }
-    }
-    return -1;
-}
-```
-
-## 이진 탐색 트리에 데이터 추가하기
-
-- 루트가 저장된 주소를 입력받는다.
-- 트리에서 데이터를 찾으면서, 현재 확인 중인 자리의 주소를 기록한다.
-- 데이터를 찾으면 추가하지 않는다.
-- 현재 노드가 없으면 추가할 데이터로 새 노드를 만들어 그 자리에 저장한다.
+- 루트가 저장된 주소에서 찾기 시작한다.
+- 현재 노드가 존재하고, 찾는 데이터가 아닌 동안 반복한다.
+- 찾는 데이터가 더 작으면 왼쪽 자식으로 이동한다.
+- 더 크면 오른쪽 자식으로 이동한다.
+- 반복이 끝나면 데이터에 해당하는 현재 주소를 반환한다.
 
 ## 주소를 다루는 C 문법
 
 - `int *ptr;`은 `int`가 저장된 주소를 기록하는 변수 `ptr`을 만든다.
 - `&nodes[i].left`는 왼쪽 자식이 저장된 주소다. 
-- `*ptr`은 읽으면 주소 `ptr`에 저장된 숫자고, 값을 대입하면 저장된 숫자가 바뀐다.
+- `*ptr`은 주소 `ptr`에 저장된 숫자다.
+- 함수 이름 앞의 `int *`은 주소를 반환한다는 뜻이다.
+
+## 데이터의 해당 자리 찾는 C 코드
+
+```c
+int *bst_search(int *root, int val) {
+    int *ptr = root;
+    while (*ptr != -1 
+           && val != nodes[*ptr].data) {
+        if (val < nodes[*ptr].data) {
+            ptr = &nodes[*ptr].left;
+        } else {
+            ptr = &nodes[*ptr].right;
+        }
+    }
+    return ptr;
+}
+```
+
+## 탐색 트리에 데이터 추가하기
+
+- 트리에서 데이터에 해당하는 자리의 주소를 찾는다. 
+- 데이터가 트리에 있으면 추가하지 않는다.
+- 없으면 추가할 데이터로 새 노드를 만들어 그 자리에 저장한다.
+
+## 주소로 가서 값을 저장하는 C 문법
+
+- `int`가 저장된 주소를 기록하는 변수 `ptr`에서, `*ptr`에 값을 대입하면 저장된 숫자가 바뀐다.
 
 ## 탐색 트리에 데이터 추가 C 코드
 
 ```c
-void bst_add(int *ptr, int val) {
-    while (*ptr != -1) {
-        int i = *ptr;
-        if (val == nodes[i].data) {
-            return;
-        }
-        if (val < nodes[i].data) {
-            ptr = &nodes[i].left;
-        } else {
-            ptr = &nodes[i].right;
-        }
-    }
+void bst_add(int *root, int val) {
+    int *ptr = bst_search(root, val);
+    if (*ptr != -1) { return; }
     *ptr = new_n(val, -1, -1);
 }
 ```
 
-## 이진 탐색 트리의 데이터 읽기
+## 탐색 트리의 데이터 삭제하기
 
-- 먼저 왼쪽 서브 트리에서 현재 노드보다 작은 데이터를 읽는다.
-- 현재 노드를 읽고, 그보다 큰 모든 데이터를 오른쪽 서브 트리에서 읽는다. 
-- 따라서 inorder로 읽으면 오름차순으로 데이터를 읽게 된다. 
+- 자리가 비어 있으면 삭제하지 않는다.
+- 노드에 자식이 없으면 해당 자리에 `-1`을 저장한다.
+- 자식이 하나면 해당 자리에 자식을 저장한다.
+- 자식이 둘이면 데이터를 바로 다음 데이터로 바꾸고, 그 데이터가 있던 노드를 대신 삭제한다.
+- 바로 다음 데이터는 오른쪽 자식에서 왼쪽 끝까지 내려가서 찾는다.
 
-## 이진 탐색 트리의 데이터 읽기 C 코드
+## 탐색 트리의 데이터 삭제 C 코드
 
 ```c
-void inorder_traversal(int i) {
-    if (i == -1) { return; }
-    inorder_traversal(nodes[i].left);
-    int value = nodes[i].data;
-    inorder_traversal(nodes[i].right);
+void bst_delete(int *ptr) {
+    if (*ptr == -1) { return; }
+    if (nodes[*ptr].left == -1) {
+        *ptr = nodes[*ptr].right;
+        return;
+    }
+    if (nodes[*ptr].right == -1) {
+        *ptr = nodes[*ptr].left;
+        return;
+    }
+    int *next = &nodes[*ptr].right;
+    while (nodes[*next].left != -1) {
+        next = &nodes[*next].left;
+    }
+    nodes[*ptr].data = nodes[*next].data;
+    bst_delete(next);
 }
 ```

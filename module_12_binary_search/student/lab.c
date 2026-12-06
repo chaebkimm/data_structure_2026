@@ -15,7 +15,7 @@ int front = 0, rear = 5;              // valid data is arr[front..rear], inclusi
 /*
  * Linear search: check each element from front to rear, in order.
  * Returns the index of target in arr[], or -1 if it is not there.
- * Works on unsorted data too. Time: O(n).
+ * Works on unsorted data too.
  */
 int linear_search(int target) {
     for (int i = front; i <= rear; i++) {
@@ -28,7 +28,6 @@ int linear_search(int target) {
  * Binary search: compare with the middle element and discard the half
  * that cannot contain target. Requires arr[] to be sorted ascending.
  * Returns the index of target in arr[], or -1 if it is not there.
- * Time: O(log n).
  */
 int binary_search(int target) {
     int low = front;                  // if target is present, it is in arr[low..high]
@@ -97,48 +96,41 @@ int convert_bst(int low, int high) {
 }
 
 /*
- * Search the BST whose root is node i for val.
+ * Search a BST for val. root is the address of the link that leads to the
+ * tree's root: usually the variable that holds the root index, as in
+ * bst_search(&root, val).
  * Smaller values are in the left subtree and larger values in the right,
  * so each comparison moves one level down the tree.
- * Returns the index of the node holding val, or -1 if it is not there.
- * Time: O(h), where h is the height of the tree.
+ * Returns the address of the link where the search ends: the link that
+ * leads to val's node, or the empty link where val belongs. So
+ * *bst_search(&root, val) is the index of val's node, or -1 if val is
+ * not there.
  */
-int bst_search(int i, int val) {
-    while (i != -1) {                 // stop after stepping into an empty child slot
-        if (val == nodes[i].data) {
-            return i;
-        } else if (val < nodes[i].data) {
-            i = nodes[i].left;
+int *bst_search(int *root, int val) {
+    int *ptr = root;
+    /* stop searching if the node is empty or the value is found */
+    while (*ptr != -1 && val != nodes[*ptr].data) {
+        if (val < nodes[*ptr].data) {
+            ptr = &nodes[*ptr].left;
         } else {
-            i = nodes[i].right;
+            ptr = &nodes[*ptr].right;
         }
     }
-    return -1;
+    return ptr;
 }
 
 /*
- * Insert val into a BST. ptr is the address of the link that leads to the
+ * Insert val into a BST. root is the address of the link that leads to the
  * tree's root: usually the variable that holds the root index, as in
  * bst_add(&root, val). An empty tree needs no special case, because the
  * new node's index is stored through that address.
  * Nothing is returned. If val is already in the tree, or the node pool is
  * full, the tree is left unchanged; use bst_search to check afterwards.
- * Time: O(h).
  */
-void bst_add(int *ptr, int val) {
-    while (*ptr != -1) {              // *ptr is the node being examined
-        int i = *ptr;
-        if (val == nodes[i].data) {
-            return;                   // duplicate: do not insert it again
-        }
-        if (val < nodes[i].data) {
-            ptr = &nodes[i].left;     // move on to the link we follow
-        } else {
-            ptr = &nodes[i].right;    // move on to the link we follow
-        }
-    }
+void bst_add(int *root, int val) {
+    int *ptr = bst_search(root, val);  // find the link that leads to val's node
+    if (*ptr != -1) { return; }        // val is already in the tree: do nothing
     // *ptr == -1 here: this is the empty link where val belongs.
-    // Allocating only now means a duplicate never uses up a slot.
     *ptr = new_node(val, -1, -1);
 }
 
@@ -169,22 +161,19 @@ void inorder_traversal(int i) {
  * The removed node's slot stays in the pool and is not reused.
  */
 void bst_delete(int *ptr) {
-    int i = *ptr;
-    if (i == -1) { return; }          // empty link: there is no node to remove
-    int l = nodes[i].left;
-    int r = nodes[i].right;
-    if (l == -1 || r == -1) {
-        if (l == -1) {
-            *ptr = r;                 // no left child: the right child, or -1, takes its place
-        } else {
-            *ptr = l;                 // only a left child: it takes the node's place
-        }
+    if (*ptr == -1) { return; }       // empty link: there is no node to remove
+    if (nodes[*ptr].left == -1) {
+        *ptr = nodes[*ptr].right;     // no left child: the right child, or -1, takes its place
         return;
     }
-    int *next = &nodes[i].right;      // the link that leads to the successor
+    if (nodes[*ptr].right == -1) {
+        *ptr = nodes[*ptr].left;      // only a left child: it takes the node's place
+        return;
+    }
+    int *next = &nodes[*ptr].right;   // the link that leads to the successor
     while (nodes[*next].left != -1) {
         next = &nodes[*next].left;
     }
-    nodes[i].data = nodes[*next].data;
+    nodes[*ptr].data = nodes[*next].data;
     bst_delete(next);                 // the successor has at most one child
 }
