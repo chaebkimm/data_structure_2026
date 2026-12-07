@@ -44,19 +44,19 @@ The replacement must be larger than everything in the left subtree and smaller t
 
 ### How much work does it take to search an array?
 
-Measure the work by the number of comparisons with the target. Checking each item in turn takes up to n comparisons for n items, and it takes all of them when the target is last or absent. In a sorted array, each comparison with the middle item leaves at most half of the range, so after k comparisons at most n/2ᵏ items remain. The range is empty once 2ᵏ exceeds n, which takes about log₂ n comparisons.
+Count the items a search checks. A linear search of n items checks all n when the target is last or absent. In a sorted array, each unsuccessful midpoint check leaves at most half of the range, so after k such checks at most n/2ᵏ items remain. The range is empty once 2ᵏ exceeds n. For a nonempty array, binary search checks at most ⌊log₂ n⌋ + 1 middle items.
 
 ### What determines the length of a tree search?
 
-A tree search makes one comparison at each node on its path, so the longest search takes one more comparison than the height of the tree. In the balanced tree built from a sorted array, each step down leaves at most half of the items below, so the height is about log₂ n, the same as binary search. But if sorted data are inserted one at a time into an empty tree, every new item goes to the right of the last one: the tree becomes a single chain, and a search can take n comparisons, no better than checking each item in turn.
+Count the nodes on the search path. In a nonempty tree of height h, the longest path has h links and visits h + 1 nodes. In the tree built from the middle items of a sorted array, each step checks the same item as binary search in the array. Inserting distinct items in ascending order into an empty tree makes each new item the right child of the last. A search in that chain can visit all n nodes.
 
 ### What does it cost to add an item?
 
-Both structures must first find the place, which takes a search. A sorted array must then move every larger item one position to make room, which can be up to n moves however fast the search was. A tree changes one link. So adding to a tree costs only the search, about log₂ n comparisons while the tree stays balanced. Removal costs the same as adding: a search, then one link changed. Keeping a tree balanced as items are added and removed needs extra rules that this chapter does not cover. 
+Both structures must first find where the item belongs. A sorted array then moves every larger item one position to make room, up to n moves. In the tree, attaching a new leaf at the link found by the search takes constant time. Deleting by key also starts with a search. If the node has two children, the path continues down to its successor. Copying the successor's item and redirecting its incoming link take constant time. Both insertion and deletion follow a single downward path, so their worst-case cost grows like log₂ n in a balanced tree and like n in a chain. Keeping the tree balanced after updates requires additional rules.
 
 ### What does it cost to build and store the tree?
 
-Building the balanced tree handles each item once: it becomes the middle of exactly one range, and making its node and attaching its two subtrees is a fixed amount of work. So the whole build takes about n steps, with no comparisons between items, because the sorted array already says which item is the middle. Storing the tree takes one node per item, and each node holds two links besides its item, so the tree stores three values for every one in the array.
+Each of the n items becomes the middle of exactly one range. Making its node and linking its two subtrees takes constant time, so the total work grows in proportion to n. The build uses the array order without comparing the items. The lab reserves `CAP` node slots. Each holds one item and two child indices. Building uses one slot per item. Deletion leaves the slot allocated, so `nodes_size` can exceed the number of nodes reachable from the root.
 
 ## Glossary
 
@@ -106,7 +106,7 @@ The number of links on the longest path from the root.
 
 ### Empty link
 
-A child link that leads to no node. An unsuccessful search ends at one, and a new item is attached at one.
+A root or child link holding `-1`. An unsuccessful tree search returns its address, which is where insertion can store a new node's index.
 
 ### Inorder
 
@@ -118,11 +118,11 @@ The node that follows a given node in inorder traversal. When a node has a right
 
 ### Node pool
 
-The array `nodes` in which every node is stored
+The fixed array `nodes` that holds the tree nodes. The count `nodes_size` records how many slots have been allocated.
 
 ### Slot
 
-One position in the node pool
+One position in the node pool.
 
 ### Active range
 
@@ -140,7 +140,7 @@ A right turn establishes a strict lower bound. A left turn establishes a strict 
 
 ### Which indices lead to nodes?
 
-Allocated slots extend from the start of the pool up to the first free slot. Each root or child index identifies an allocated slot or holds the empty-link marker `-1`. Building a subtree obtains its child indices before allocating the parent. Inserting a leaf takes the next free slot, so the existing indices stay valid. Removing a node changes one link and frees no slot, so a slot can stay allocated with no link leading to it. Resetting the pool discards the old trees.
+Every link in the tree holds either `-1` or an index from 0 through `nodes_size - 1`. Building a subtree allocates its children before their parent. Inserting a leaf takes the next free slot, so existing nodes keep their indices. Deletion can leave an allocated slot unreachable. To find the nodes still in the tree, start at its root and follow the child links. Resetting the pool discards the old trees.
 
 ## Coding plan
 
@@ -162,11 +162,11 @@ Return the root index of the subtree built from the supplied range. An empty ran
 
 ### How do we follow a search path?
 
-Keep the current node index, starting from the root index. Check it for the empty-link marker before reading the node; finding the marker returns `-1`. A match between the target and the node's item returns the current index. Each unequal comparison replaces the index with the appropriate child link.
+Start `ptr` at the address of the root variable. While `*ptr` holds a node index, compare the target with that node's item. On a mismatch, move `ptr` to the address of the left or right child field selected by the comparison. Return `ptr` on a match or an empty link. Reading `*ptr` then gives the matching node's index or `-1`, respectively.
 
 ### Which link do we remember when we insert?
 
-Take the address of the link that leads to the root: the variable holding the root index. While that link leads to a node, compare the new item with the node's item. An equal item ends the call with nothing added. An unequal one replaces the address with that of the node's left or right link, whichever the comparison selects. When the link is empty, allocate a node and store its index through the address; allocating only then means a repeated item never uses a slot. In an empty tree the address is that of the root variable, so the new node becomes the root with no special case. The call returns nothing. If the pool is full, allocation yields `-1`, so the link stays empty and the tree is unchanged; a search afterwards shows whether the item is present.
+The caller passes `&root` to `bst_add`. Insertion calls `bst_search` once and keeps the address it returns. If the link holds a node index, the item is already present and the call ends. If it holds `-1`, store the index returned by `new_node` in that link. In an empty tree this writes the first node's index into the root variable. If the pool is full, `new_node` returns `-1` and the link stays empty. The insertion function returns no value.
 
 ### How do we visit every node in order?
 
@@ -174,7 +174,7 @@ Take a root index. An empty link, `-1`, ends the call at once. Otherwise travers
 
 ### How do we remove a node through its link?
 
-Take the address of the link that leads to the node: the variable holding the root index, or a parent's left or right field. An empty link means there is nothing to remove. If the node has at most one child, store that child's index, or `-1`, through the address. If it has two, follow the right link once and then left links, keeping the address of each link followed, until the node reached has no left child. Copy that node's item into the node being emptied, then remove it through the address just kept, which is the first case again. The removed node's slot is not returned to the pool.
+To remove a key, pass the address returned by `bst_search` to `bst_delete`. To remove the root, pass `&root` directly. An empty link ends the call. If the node lacks a left child, write its right child index through the link. For a leaf that index is `-1`. If only the right child is missing, write the left child index. With two children, start `next` at the address of the right link and follow left links to the successor. Copy the successor's item into the original node and call `bst_delete(next)`. The successor has no left child, so its right child index takes its place. Its old slot stays allocated.
 
 ## New C syntax explained
 
@@ -188,11 +188,11 @@ With `++` written after the name, the value of `nodes_size++` is the count befor
 
 ### How does a child link become the next position?
 
-The expression `nodes[i].right` selects the node in slot `i` and reads its `right` field, which holds the right child's index in the pool. Assigning that to `i` moves the search to the child. The left link works the same way. The loop checks the new index against `-1` before reading the next node.
+In `nodes[*ptr].right`, `*ptr` supplies the current node index and `.right` selects its right child field. Writing `ptr = &nodes[*ptr].right` moves the search to the address of that field. Reading `*ptr` now gives the right child's index or `-1`. The left field works the same way. In the loop condition, `&&` tests `*ptr != -1` before it allows `nodes[*ptr].data` to be read.
 
 ### How can a variable remember a link?
 
-`&nodes[i].left` is the address of the left link of the node in slot `i`, and an `int *` variable such as `ptr` can hold it. `*ptr` then means that link itself: reading `*ptr` gives the child's index, and assigning to `*ptr` changes the link in the pool. The address of the variable holding the root index, `&root`, works the same way, which is how insertion and removal can change the root.
+The `int *` before the name `bst_search` means the function returns the address of an integer. In `int *ptr = bst_search(&root, val);`, that integer is either the root variable or a node's child field. Assigning to `ptr` selects a link. Assigning to `*ptr` changes the index stored in the selected link. This is how insertion and deletion can update either a child or the root.
 
 ### Why is `value` cast to `void`?
 
@@ -214,8 +214,8 @@ In `inorder_traversal` the item is read into `value` and not used. `(void)value;
 
 enum { CAP = 12 };                    // capacity of arr[] and of the node pool
 
-int arr[CAP] = {1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21};
-int front = 0, rear = 10;             // valid data is arr[front..rear], inclusive
+int arr[CAP] = {1, 3, 5, 7, 9, 11};   // sorted ascending; unused slots are 0
+int front = 0, rear = 5;              // valid data is arr[front..rear], inclusive
 ```
 
 ### Linear search
@@ -224,7 +224,7 @@ int front = 0, rear = 10;             // valid data is arr[front..rear], inclusi
 /*
  * Linear search: check each element from front to rear, in order.
  * Returns the index of target in arr[], or -1 if it is not there.
- * Works on unsorted data too. 
+ * Works on unsorted data too.
  */
 int linear_search(int target) {
     for (int i = front; i <= rear; i++) {
@@ -321,22 +321,27 @@ int convert_bst(int low, int high) {
 
 ```c
 /*
- * Search the BST whose root is node i for val.
+ * Search a BST for val. root is the address of the link that leads to the
+ * tree's root: usually the variable that holds the root index, as in
+ * bst_search(&root, val).
  * Smaller values are in the left subtree and larger values in the right,
  * so each comparison moves one level down the tree.
- * Returns the index of the node holding val, or -1 if it is not there.
+ * Returns the address of the link where the search ends: the link that
+ * leads to val's node, or the empty link where val belongs. So
+ * *bst_search(&root, val) is the index of val's node, or -1 if val is
+ * not there.
  */
-int bst_search(int i, int val) {
-    while (i != -1) {                 // stop after stepping onto an empty link
-        if (val == nodes[i].data) {
-            return i;
-        } else if (val < nodes[i].data) {
-            i = nodes[i].left;
+int *bst_search(int *root, int val) {
+    int *ptr = root;
+    /* stop searching if the node is empty or the value is found */
+    while (*ptr != -1 && val != nodes[*ptr].data) {
+        if (val < nodes[*ptr].data) {
+            ptr = &nodes[*ptr].left;
         } else {
-            i = nodes[i].right;
+            ptr = &nodes[*ptr].right;
         }
     }
-    return -1;
+    return ptr;
 }
 ```
 
@@ -344,25 +349,17 @@ int bst_search(int i, int val) {
 
 ```c
 /*
- * Insert val into a BST. ptr is the address of the link that leads to the
+ * Insert val into a BST. root is the address of the link that leads to the
  * tree's root: usually the variable that holds the root index, as in
  * bst_add(&root, val). An empty tree needs no special case, because the
  * new node's index is stored through that address.
+ * Nothing is returned. If val is already in the tree, or the node pool is
+ * full, the tree is left unchanged; use bst_search to check afterwards.
  */
-void bst_add(int *ptr, int val) {
-    while (*ptr != -1) {              // *ptr is the node being examined
-        int i = *ptr;
-        if (val == nodes[i].data) {
-            return;                   // duplicate: do not insert it again
-        }
-        if (val < nodes[i].data) {
-            ptr = &nodes[i].left;     // move on to the link we follow
-        } else {
-            ptr = &nodes[i].right;    // move on to the link we follow
-        }
-    }
+void bst_add(int *root, int val) {
+    int *ptr = bst_search(root, val);  // find the link that leads to val's node
+    if (*ptr != -1) { return; }        // val is already in the tree: do nothing
     // *ptr == -1 here: this is the empty link where val belongs.
-    // Allocating only now means a duplicate never uses up a slot.
     *ptr = new_node(val, -1, -1);
 }
 ```
@@ -401,23 +398,20 @@ void inorder_traversal(int i) {
  * The removed node's slot stays in the pool and is not reused.
  */
 void bst_delete(int *ptr) {
-    int i = *ptr;
-    if (i == -1) { return; }          // empty link: there is no node to remove
-    int l = nodes[i].left;
-    int r = nodes[i].right;
-    if (l == -1 || r == -1) {
-        if (l == -1) {
-            *ptr = r;                 // no left child: the right child, or -1, takes its place
-        } else {
-            *ptr = l;                 // only a left child: it takes the node's place
-        }
+    if (*ptr == -1) { return; }       // empty link: there is no node to remove
+    if (nodes[*ptr].left == -1) {
+        *ptr = nodes[*ptr].right;     // no left child: the right child, or -1, takes its place
         return;
     }
-    int *next = &nodes[i].right;      // the link that leads to the successor
+    if (nodes[*ptr].right == -1) {
+        *ptr = nodes[*ptr].left;      // only a left child: it takes the node's place
+        return;
+    }
+    int *next = &nodes[*ptr].right;   // the link that leads to the successor
     while (nodes[*next].left != -1) {
         next = &nodes[*next].left;
     }
-    nodes[i].data = nodes[*next].data;
+    nodes[*ptr].data = nodes[*next].data;
     bst_delete(next);                 // the successor has at most one child
 }
 ```

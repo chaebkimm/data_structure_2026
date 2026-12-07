@@ -46,11 +46,11 @@ The drawing labels every node with its key and its slot in the pool. Conversion 
 | 4 | 9 | 2 | 3 |
 | 5 | 5 | 1 | 4 |
 
-The root is allocated last, in slot 5. Starting there, a search for 7 goes right to 9, then left to 7. It returns node slot 2. The same key occupies array index 3. Reading the tree in inorder gives 1, 3, 5, 7, 9, 11.
+The root is allocated last, in slot 5. Starting there, `bst_search(&root, 7)` goes right to 9, then left to 7. It returns the address of that last link, `&nodes[4].left`. The link holds node index 2. The same key occupies array index 3. Reading the tree in inorder gives 1, 3, 5, 7, 9, 11.
 
 ## Where does 8 attach?
 
-Searching for 8 also visits 5, 9, 7. At 7, the next move is right. The empty link marks where the new key belongs.
+Searching for 8 also visits 5, 9, 7. At 7, the next move is right. Save `int *link = bst_search(&root, 8);`. Its value is `&nodes[2].right`.
 
 ```text
 Before   7 (slot 2) ──right──► -1
@@ -58,7 +58,7 @@ After    7 (slot 2) ──right──► 8 (slot 6)
                               left = -1, right = -1
 ```
 
-The first insertion sets `nodes[2].right = 6` and increases `nodes_size` from 6 to 7. A second insertion of 8 returns 6 with the count still at 7. Starting a search at the original root now finds 8 in the tree. The array search still returns `-1`.
+The first call to `bst_add(&root, 8)` changes `*link` from `-1` to 6 and increases `nodes_size` from 6 to 7. The second call finds 8 at that same link, so `*link` stays 6 and `nodes_size` stays 7. The array search still returns `-1`.
 
 ## How many nodes does a lookup for 11 visit?
 
@@ -73,12 +73,12 @@ Midpoint conversion produces the branching tree above. Its height is two edges a
 
 ## Which link changes when a node is deleted?
 
-Each row starts from the original six-node tree. These are the three conceptual deletion cases from the [concept slides](../student/ppt_material.md).
+The first two rows each start from the original six-node tree. The last row follows the lab after inserting 8.
 
 | Delete | Before | After | Explanation |
 | --- | --- | --- | --- |
 | Leaf 3 | `1 → right → 3` | `1 → right → empty` | Clear the right link of the parent in slot 1. |
 | One-child node 1 | `5 → left → 1 → right → 3` | `5 → left → 3` | Set the root's left link to slot 0, where the surviving child 3 lives. |
-| Two-child root 5 | `5 → right → 9 → left → 7` | `7 → right → 9 → left → empty` | Copy successor key 7 into root slot 5. Clear the left link of 9 to detach the old 7. |
+| Two-child root 5, after adding 8 | `5 → right → 9 → left → 7 → right → 8` | `7 → right → 9 → left → 8` | `bst_delete(&root)` copies successor key 7 into root slot 5. It then changes `nodes[4].left` from 2 to 6 to keep 8 in the tree. |
 
-In the last row the root keeps its original left subtree, and 9 retains its right child 11. The successor is the leftmost node in the deleted key's right subtree. If that successor has a right child, its parent takes over the link to that child. When deleting a root with one child, its child becomes the root. Removing the only node makes the tree empty.
+In the last row the root keeps its original left subtree, and 9 retains its right child 11. Six nodes are reachable. Slot 2 stays allocated, so `nodes_size` is still 7. Searching for 5 in the tree now ends at an empty link. Searching the array still finds 5 at index 2.

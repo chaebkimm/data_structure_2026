@@ -31,7 +31,7 @@ Check if the student can explain all three of these parts in their own words:
 | 9 | Chapter 9 | Hash Table: key/data collision chains, signed hashing, counter reset, and two sum. |
 | 10 | Chapter 10 | Fixed integer min/max Heap, bottom-up construction, and two indexed ID Heaps for common on-time; one lab-driver submission. |
 | 11 | Chapter 11 | Indexed-Heap Dijkstra traces and tests in Practical 2. |
-| 12 | Chapter 12 | Binary Search and BSTs: first-match binary search on supplied sorted arrays, BST search/insertion, inorder, height, and skew; one evidence artifact. |
+| 12 | Chapter 12 | Trace linear search and binary search on the active array, build a BST, and use the link returned by tree search for insertion and deletion. Compare inorder sequences and search costs for two tree shapes. Submit one evidence record. |
 | 13 | Chapter 13 | Left-Leaning Red–Black Trees and Review. Trace search, rotations, color flips, and black height. Reserve the final 60 minutes for review and one submission. |
 | 14 | DSU reference from Module 7 + Chapter 14 | Introduce DSU and Kruskal in one lab; Prim demonstration only. |
 

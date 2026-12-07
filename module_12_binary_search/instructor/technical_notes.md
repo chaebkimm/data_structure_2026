@@ -1,8 +1,8 @@
 # Module 12 Technical Notes — Binary Search and BSTs
 
-The [C source](../student/lab.c) keeps the input array and the tree in separate fixed arrays of 12 slots each. In the [lab](../student/lab.md), `arr[front..rear]` initially contains `{1, 3, 5, 7, 9, 11}` at indices 0 through 5. Each child link is a node-pool index. The value `-1` in a link or root index denotes an empty subtree. A key of `-1` is valid because the searches return indices.
+The input array and node pool each have 12 slots. The active array spans indices 0 through 5 and holds `{1, 3, 5, 7, 9, 11}`. A tree link is an integer stored in the root variable or in a node’s `left` or `right` field. It holds a node-pool index or `-1` for an empty subtree. A node can store `-1` as data because keys and links occupy separate fields. [C source](../student/lab.c) · [Lab handout](../student/lab.md)
 
-## Array and node contracts
+## Function contracts
 
 | Operation | Caller conditions | Result and state |
 | --- | --- | --- |
@@ -10,8 +10,10 @@ The [C source](../student/lab.c) keeps the input array and the tree in separate 
 | `binary_search(target)` | Same bounds, with active keys in ascending order. | Uses the lower midpoint `(low + high) / 2` of the inclusive interval. Equality returns the matching midpoint, including when the range contains duplicates. An empty interval returns `-1`. |
 | `new_node(val, l, r)` | Maintain `0 <= nodes_size <= CAP`. For a valid tree, each child is `-1` or a valid node index. | Copies all three fields into the next slot and returns its index. A full pool returns `-1` and preserves the pool. |
 | `convert_bst(low, high)` | A nonempty range lies inside the array, its keys are strictly increasing, and at least `high - low + 1` pool slots are free. | Builds left subtree, right subtree, then parent. Returns the subtree's root index. An empty range returns `-1` and consumes zero slots. |
-| `bst_search(i, val)` | Start at `-1` or the root of a valid strict BST. Live links lead to allocated nodes and form an acyclic tree. | Returns the matching node index, or `-1` when the next subtree is empty. |
-| `bst_add(i, val)` | Same tree contract as lookup. | An existing key returns its slot even in a full pool. A new key takes one free slot and becomes a leaf. If full, the missing key returns `-1` and the count and links retain their values. |
+| `bst_search(&root, val)` | Pass the address of a root index for a valid strict BST. An empty tree has `root == -1`. The search may also start at a child field. | Returns the address of the link where the search ends. Dereferencing it gives the matching node index on a hit or `-1` on a miss. On an empty tree or a root match, the returned address is `&root`. |
+| `bst_add(&root, val)` | Pass a writable root variable for a valid strict BST. | Returns `void`. It searches once. An existing key uses no slot. At an empty link it writes the index of a new leaf. If the pool is full, `new_node` returns `-1` and the link stays empty. |
+| `inorder_traversal(i)` | Pass a subtree’s root **index**, or `-1` for an empty subtree. | Visits the left subtree, reads the node’s key, then visits the right subtree. The keys are read in ascending order. The supplied function produces no output. |
+| `bst_delete(ptr)` | Pass the address of the incoming link, such as `&root` or the result of `bst_search(&root, val)`. | Returns `void`. An empty link ends the call. For a leaf or a node with one child, it writes `-1` or the surviving child’s index into the link. With two children, it copies the inorder successor’s key into the node and removes the successor through its incoming link. The removed slot stays allocated. |
 
 Both array searches read only active slots. For an empty fixture such as `front = 0, rear = -1`, both return `-1` before any array read. On a binary-search miss, the bounds cross after `high = mid - 1` or `low = mid + 1`. For any nonempty valid range the midpoint sum is at most 22.
 
@@ -19,9 +21,11 @@ Conversion copies keys into separate node records. On a valid build of `n > 0` k
 
 ## Sample and fixture setup
 
-Converting the initial array builds key 5 at node slot 5. Searching for 7 visits keys 5 → 9 → 7 and returns node index 2. Both array searches return array index 3 for that key. Searching for 8 reaches the empty right link of key 7. The first insertion attaches slot 6 at `nodes[2].right`. The duplicate returns 6 with seven slots in use. Array search still misses 8. The [answer key](answer_key.md) gives the full table and traces.
+Converting the initial array puts root key 5 in slot 5. Searching for 7 visits 5 → 9 → 7 and returns `&nodes[4].left`. That link holds 2, while both array searches return 3. Searching for 8 returns `&nodes[2].right`, which holds `-1`. The first `bst_add(&root, 8)` writes 6 into this field. The second finds 8 there, so `nodes_size` stays at 7. Both array searches still miss 8.
 
-For an independent tree fixture, reset `nodes_size = 0` and discard all saved roots and node indices first. The next allocation overwrites its slot's three fields. For manual insertion into an empty tree, save the first successful `bst_add(-1, val)` result as the root. On subsequent insertions through that root the return identifies the inserted or existing key. Array fixtures set their own active values, `front`, and `rear`.
+Deleting the root with `bst_delete(&root)` copies successor key 7 from slot 2 into root slot 5. The call `bst_delete(next)` changes `nodes[4].left` from 2 to 6, so key 8 is now the left child of 9. Six nodes remain reachable, although seven slots are allocated. A fresh search for 8 now returns `&nodes[4].left`. The earlier address `&nodes[2].right` belongs to the detached node. [Worked traces](answer_key.md)
+
+To reuse the pool for an independent fixture, discard the old roots, node indices, and saved link addresses before resetting `nodes_size = 0`. Start an insertion-built tree with `int root = -1;` and pass `&root` to every call to `bst_add`. The first successful insertion writes the new index into `root`. Each array fixture sets its active values, `front`, and `rear` separately.
 
 ## Work and storage
 
@@ -29,10 +33,12 @@ Count one visit per inspected key. On `n > 0` keys, a scan visits at most `n`, a
 
 In a nonempty tree of edge height `h`, lookup and insertion visit at most `h + 1` existing nodes and use constant working space. The converted sample has height 2. Searching for 11 visits three nodes. Inserting the six keys into an empty tree in increasing order yields height 5 and six visits for 11.
 
+Given the incoming link, deleting a node with at most one child takes constant time. For a node with two children, the successor search descends along the right subtree’s left edge. The recursive removal of the successor finishes in one call because the successor has no left child. Deletion by key, including the initial lookup, takes `O(h + 1)` time and constant working space. Inorder traversal takes linear time in the number of reachable nodes and `O(h + 1)` call-stack space.
+
 ## Verification
 
 From the Module 12 directory, run `make -C code core student-tests demo`. Each target compiles a separate program that includes the lab source once and starts with fresh globals.
 
-- The [core suite](../code/tests/test_lab_core.c) checks the exact six-node layout, all nonempty contiguous subranges of a 12-key fixture, empty ranges, unsorted linear search, and two trees sharing the pool. It exercises empty-tree insertion, signed extremes, duplicates and full-pool rejection.
-- The [student suite](../code/tests/test_lab_student.c) checks the supplied fixture, the link written for 8, subsequent lookup, the array miss and duplicate handling. The [handout](../student/lab.md) asks students to add an active-range case, a tree path or insertion-link case, and a boundary case.
-- The [demo](../student/lab_driver.c) prints both index types for 7 and 8, then shows what changes after inserting 8 twice. The [code README](../code/README.md) includes its expected output.
+- The core suite checks array ranges, postorder allocation, two trees sharing a pool, and the addresses returned by lookup. It exercises empty-tree insertion, signed extremes, duplicates, each deletion case, and a full pool that stays full after deletion. [Core tests](../code/tests/test_lab_core.c)
+- The student suite checks the links for 7 and 8, duplicate insertion, and deletion of root key 5 with 8 still reachable. Students extend it with an active-range case, a tree path or insertion-link case, and a boundary case. [Student tests](../code/tests/test_lab_student.c) · [Handout](../student/lab.md)
+- The demo prints array indices and dereferenced BST search results. It traces the field written when 8 is inserted, repeats the insertion, then deletes root key 5 and shows the new link to 8. [Driver](../student/lab_driver.c) · [Expected output](../code/README.md)

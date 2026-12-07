@@ -8,9 +8,10 @@ Where does a search for 8 stop, and what happens when we insert it there? The [l
 | --- | --- |
 | Search the array for 7 and 8 | Record each inclusive binary-search range and its midpoint. A successful search returns an index into `arr`. |
 | Build the tree with `convert_bst(front, rear)` | Use strictly increasing keys and one free node slot per key. Children are allocated before their parent. Save the returned root index. |
-| Search the tree for 7 and 8 | Follow child indices from the root. Key 7 occupies array index 3 and node index 2. A miss ends at an empty link marked `-1`. |
-| Insert 8 twice | The first call adds the right child of 7. The second returns the same node index. Check the array and the node count after each call. |
-| Compare two trees holding the six original keys | In a fresh pool, insert the keys in ascending order starting with an empty root. Compare the route to 11 with the route in the midpoint-built tree. |
+| Search the tree for 7 and 8 | `bst_search(&root, 7)` returns `&nodes[4].left`. That link holds node index 2, where 7 is stored. Searching for 8 returns `&nodes[2].right`, which holds `-1`. |
+| Insert 8 twice | Save the link returned by the search for 8. The first `bst_add(&root, 8)` writes 6 to that link. After the second call the link still holds 6 and `nodes_size` is still 7. |
+| Delete root key 5 | Call `bst_delete(&root)` after inserting 8. Root slot 5 takes the successor key 7, and 9’s left link now leads to 8. Count six reachable nodes and seven allocated slots. |
+| Compare two trees holding the six original keys | In a fresh pool, set `int chain_root = -1;` and pass `&chain_root` for each insertion in ascending order. Compare the route to 11 with the route in the original midpoint-built tree. |
 
 In [Module 13](../module_13_llrb/README.md), you'll insert increasing keys into a left-leaning red–black tree and see how it restores balance.
 
@@ -20,22 +21,21 @@ Read the [English chapter](student/textbook.md) or [Korean chapter](student/text
 
 Extend the [student tests](code/tests/test_lab_student.c) with the three cases in the lab. Assemble one submission using the [evidence record](student/evidence_template.md) and [rubric](student/rubric.md).
 
-## Run the tests
+## Run the tests and demo
 
-From this module directory, run both targets. Each test program includes the supplied C source.
+From this module directory, run the two test programs and the [worked demo](student/lab_driver.c). Each includes the supplied C source.
 
 ```sh
-make -C code core student-tests
+make -C code core student-tests demo
 ```
 
-In PowerShell, run the two targets separately.
+In PowerShell, run the same three programs with one command.
 
 ```powershell
-./code/build.ps1 -Target core
-./code/build.ps1 -Target student
+./code/build.ps1 -Target all
 ```
 
-The [core tests](code/tests/test_lab_core.c) check array ranges, tree construction, search, insertion, and pool capacity. Run `make -C code` to run both test targets and the [BST demo](student/lab_driver.c).
+The [core tests](code/tests/test_lab_core.c) check array ranges, tree construction, the links returned by search, insertion, deletion, and pool capacity. The demo shows how those links change in the six-key example.
 
 ## Package the student edition
 
