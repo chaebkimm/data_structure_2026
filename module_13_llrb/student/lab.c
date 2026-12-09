@@ -2,10 +2,14 @@
  * Left-Leaning Red-Black Tree (LLRB)
  * 
  * This tree is an binary-tree implementation of 2-3 tree to balance search trees. 
- * 2-3 tree is a conceptual tree which 
+ * 2-3 tree is a conceptual tree which can have two keys in a node, where red-black 
+ * tree implements it by defining red node to be in same 2-3 node with its parent. 
+ * Left-leaning principle simplifies the implementation by forcing the red node to 
+ * be in left child of the parent. 
  */
 enum { CAP = 100 };
 
+/* The red-black tree node has a member that tells if the node is red or black. */
 struct Rbtree_Node {
     int data;
     int left;
@@ -16,6 +20,7 @@ struct Rbtree_Node {
 struct Rbtree_Node nodes[CAP];
 int size = 0;
 
+/* The new node always attached to the leaf 2-3 node, so it has no child and is red. */
 int new_node(int val) {
     if (size == CAP) { return -1; }
     int i = size++;
@@ -26,9 +31,11 @@ int new_node(int val) {
     return i;
 }
 
+/* Test if this is a valid node and is red. */
 int is_red(int i) 
     { return i != -1 && nodes[i].red; }
 
+/* Unsafe, caller must verify that the parent of the node being tested exists. */
 int red_l(int *ptr) 
     { return is_red(nodes[*ptr].left); }
 
@@ -40,6 +47,7 @@ int red_ll(int *ptr)
 
 int red_rl(int *ptr) 
     { return red_l(&nodes[*ptr].right); }
+
     
 void rotate_left(int *ptr) {
     int i = *ptr;
