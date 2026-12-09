@@ -104,16 +104,17 @@ void rotate_right(int *ptr) {
 
 /*
  * Eject middle: both children are red. That is three keys in one
- * node, one more than a 2-3 node may hold, so split it. The children
+ * node, more than a 2-3 node may hold, so split it. The children
  * turn black (two separate nodes) and i turns red (the middle key
  * moves up into the parent's node). No link changes, and the number
- * of black nodes on every path stays the same. If i turning red
- * breaks rule 1 or 2 one level up, the caller's own three checks
- * repair it.
+ * of black nodes on every path stays the same. 
  *
  *              i (black)                  i (red)
  *             / \                        / \
  *      (red) l   r (red)   =>   (black) l   r (black)
+ *           / \ / \                    / \ / \ 
+ *         ll lr rl rr                ll lr rl rr
+ * 
  */
 void eject_middle(int *ptr) {
     int i = *ptr;

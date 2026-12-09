@@ -21,4 +21,5 @@ This standing user instruction was recorded on 2026-11-01.
 
 - Size each visual to its tallest reachable state at the current width and language. Include feedback, wrapped text, and controls that appear on completion when determining that height.
 - Reserve that height from the first frame through interaction, playback, and reset so the textbook content below stays in place. Use the space the tallest state actually needs and keep its contents visible without an internal scrollbar.
+- Keep the diagram and the reader’s scroll position fixed when answer choices, feedback, or new buttons appear, disappear, or wrap.
 - Recalculate the height when the width, language, fonts, or text wrapping changes. If hidden content is used for sizing, keep it outside the accessibility tree and keyboard tab order.
