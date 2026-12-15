@@ -1,241 +1,205 @@
-# Chapter 13. Left-leaning red–black trees
+# Chapter 13. Left-leaning red-black trees
 
-Insert keys from largest to smallest into an empty binary search tree. Every comparison sends the new key left, so each key after the first becomes the left child of the previous minimum. The tree is now a line. Finding the minimum means visiting every node. We will let a node hold keys side by side, then see how a binary tree can keep those keys together as we insert keys and remove the minimum.
+Insert data from largest to smallest into an empty binary search tree. Every comparison sends the new data item left, so each data item after the first becomes the left child of the previous minimum. The tree is now a line. Finding the minimum means visiting every node. We will let a node hold data side by side, then see how a binary tree can keep those data together as we insert data and remove the minimum.
 
 ## Thinking logically
 
-### Where can we put the next smallest key?
+### Where can we put the next smallest data?
 
-A node in a 2–3 tree can hold two data keys side by side in sorted order. A new smallest key still belongs in the leftmost leaf. If that leaf holds one key, put the new key beside it on the left. The leaf is now full, and the path to the minimum stays the same length.
+A node in a 2-3 tree can hold two data items side by side in sorted order. A node with one data item can have 2 children and a node with two data items can have 3 children. A new smallest data item still belongs in the leftmost leaf. If that leaf holds one data item, put the new data item beside it on the left. The leaf is now full, and the path to the minimum stays the same length.
 
-### How do we choose a child when a node holds more than one key?
+### How do we choose a child when a node holds more than one data item?
 
-Check for a match among the keys in the current node. A target smaller than the first key goes to the leftmost child. A target larger than the last goes to the rightmost child. If it lies between two keys, take the child between them. Only that child covers the target’s range. At a leaf we can finish the search there, whether we find a match or a place for a new key.
+Check for a match among the data in the current node. A target smaller than the first data goes to the leftmost child. A target larger than the last goes to the rightmost child. If it lies between two data items, take the child between them. Only that child covers the target’s range. At a leaf we can finish the search there, whether we find a match or a place for a new data item.
 
-### Where does the middle key go when a leaf fills up?
+### How does a new data item join a 2-3 tree?
 
-When the leaf already holds a pair of keys, put the incoming key in order with the pair. The middle key rises to the parent, and the smaller and larger keys stay behind in neighboring leaves. The parent used to have one link to the whole range. It now has a link to each leaf, one on either side of the promoted key. A search for that key ends in the parent.
+Follow the search path to a leaf and put the new data item in that leaf. Then follow the path back up and fix any node that has three data items.
+
+### Where does the middle data go when a leaf has three data items?
+
+When the leaf already holds a pair of data items, put the incoming data in order with the pair. The middle data rises to the parent, and the smaller and larger data stay behind in neighboring leaves. The parent used to have one link to the whole range. It now has a link to each leaf, one on either side of the promoted data. A search for that data ends in the parent.
 
 ### When does a split make the tree taller?
 
-A parent with room takes the promoted key. If the parent is full, split it too. Its children already cover consecutive ranges, so keep the children below the promoted key together on the left and those above it together on the right. Each subtree keeps its depth. If the root splits, the middle key needs a new root above both pieces. Only then does every leaf move down a level together.
+A parent with room takes the promoted data. If the parent is full, split it too. Its children already cover consecutive ranges, so keep the children smaller than the promoted data together on the left and those greater than it together on the right. Each subtree keeps its depth. If the root splits, the middle data needs a new root above both pieces. Only then does every leaf move down a level together.
 
-### If new keys keep arriving on the left, what changes on the right?
+### If new data keep arriving on the left, what changes on the right?
 
-A split below the root gives the parent another child in a range it already covered. A search on the far right can follow exactly the path it took before. A root split gives that search a new first step, just as it does on the left. The tree can have more keys in one branch than another while every leaf is still equally far from the root.
+A split below the root gives the parent another child in a range it already covered. A search on the far right can follow exactly the path it took before. A root split gives that search a new first step, just as it does on the left. The tree can have more data in one branch than another while every leaf is still equally far from the root.
 
-### How can binary links keep the keys of a 2–3 node together?
+### How can binary links keep the data of a 2-3 node together?
 
-A key that sits alone can occupy one binary node. For keys that sit side by side, put the larger one above the smaller one and color the link to its left child red. A search for a key between them goes left from the larger key, then right from the smaller one. That path reaches the child whose range lies between the two keys.
+A data item that sits alone can occupy one binary node. For data that sit side by side, put the larger one above the smaller one and color the link to its left child red. A search for a data item between them goes left from the larger data, then right from the smaller one. That path reaches the child whose range lies between the two data items.
 
-After an update, check the drawing. Smaller keys must still be on the left and larger keys on the right. The root of a nonempty tree is black. Red links lean left and never follow one another. Count the black nodes on any path that ends at a missing child. Every path must give the same count.
+Every other link is black. A node is called red or black after the link that comes into it. The root has no such link, so it is black.
 
-### What happens if a new key makes a red link lean right?
+### How do binary links represent adding a new data item?
 
-Attach the new key on a red link so it joins the leaf group. If only the right link is red, rotate left to bring the larger key up. The old root becomes its red left child. Both keys still belong to the same group, and the promoted child takes the old root’s incoming color.
+Since a new data item is added to a leaf 2-3 node, in the binary tree the new node becomes a red child of one of that 2-3 leaf's nodes.
 
-### How does a full leaf split in the binary drawing?
+### What happens if a new data item makes a red link lean right?
 
-When keys arrive in descending order, a new minimum can extend a red left link with another red left link. Rotate right to put the key between those links above the other two. Both child links are now red. Flip the colors so the outer keys head separate groups and the middle key can join the group above. If the split reaches the root, color the root black.
+Attach the new data item by a red link so it joins the 2-3 leaf node. If only the right link is red, rotate left to bring the larger data up. The smaller data becomes its red left child. Both data items still belong to the same 2-3 node, and the larger one takes the incoming color that the smaller one had.
 
-### What should we record in an insertion trace?
+### What happens if a new data item gives its parent red links on both sides?
 
-Insert keys from largest to smallest and pause just before a full leaf splits. Mark the key that should rise in the 2–3 tree. On the binary drawing, record who becomes whose child after the rotation. Then leave the links in place and record only the colors changed by the flip. After the root is settled, group the keys again and check the black count on paths through each side.
+A 2-3 leaf node can have three data items after the addition. In that case, that node should eject its middle data item to its parent. When the middle data item has a red link on each side, we can simply flip the colors of all three data items: the two red ones turn black and the middle one turns red. As a result, the middle data item belongs to the parent 2-3 node, and the original 2-3 node is split into left and right. If the middle data item is the root, it has no parent to join, so color it black again.
 
-### Optional deletion — why prepare the leftmost child?
+### What happens if a new data item is added below a red node?
 
-To find the smallest key in a 2–3 tree, follow the leftmost child at every branch. The minimum is in the leaf at the end of that path. Taking the only key from a nonroot leaf would leave its parent pointing to an empty child. We can prevent that before going down. If the child has a spare key, enter it. Otherwise, look at the sibling immediately to its right and the parent key between them.
+This is another case in which a 2-3 leaf node has three data items after the addition. The largest data item is at the root of the subtree now. Our goal is to make the middle data item the root of the subtree so that we can eject it to the parent 2-3 node. If the new data item is the left child of its parent, we rotate right at the largest data item to let the middle data item be the root. If the new data item is the right child of its parent, we first rotate left at the parent to reach the same situation. The middle data item then has a red link on each side, and we flip the colors as before.
 
-### Which key can the right sibling lend?
+### How do we delete a data item from a leaf 2-3 node with two data items?
 
-Bring the parent’s separator down into the child and move the sibling’s smallest key up into the parent. If the sibling has children, its leftmost subtree must come across too. Its keys fall between the old separator and the new one, so it now belongs on the receiving child’s far right. A search for any of those keys still lands in the correct range. The left group can now give up a key while the right group still has one of its own.
+In a leaf 2-3 node with two data items, we can simply delete one of them. In the binary tree, we rotate the node if necessary so that the data item to be deleted is the red child. Then remove the link from its parent.
 
-### What if neither child has a key to spare?
+### How do we delete a data item from a leaf 2-3 node with a single data item?
 
-Bring the separator down from the parent and join the children around it. The keys and child ranges from the left still come before those from the right. The parent replaces its old links with a link to the joined node. Continue left inside it. When the call returns, split any group that still holds too many keys. A parent below the root can afford to give up a separator because it was prepared on the way down.
+To delete the only data item from a leaf 2-3 node, we first need to give that node more than one data item. We can do that by taking a data item from the parent 2-3 node and merging it with the node and its nearest sibling. For the parent 2-3 node to be able to give up a data item, it must have more than one data item too. Hence, while coming down from the root to find the data item to delete, we make sure that the node we are about to visit has more than one data item. Only the root may give up its last data item, and the tree can then become one level shorter.
 
-### When does removing the minimum make the tree shorter?
+### What if the nearest sibling had two data items before the merge?
 
-Watch the root when it gives up its last separator. Its children have come together and the search continues inside the joined group. If that group fits in an ordinary node after deletion, it can serve as the new root. Every leaf moves up one level. If that group splits again, its promoted key occupies the root and the tree keeps its height. Removing the last key leaves an empty tree.
+Merging with that sibling makes a node with four data items. We eject the sibling's nearer data item to the parent 2-3 node to split the merged node. As a result, we have borrowed a data item from the sibling to replace the one taken from the parent 2-3 node. The 2-3 node to visit still has two data items.
 
-### What changes if the key to remove is in a parent?
+### What is left to do after addition or removal of a data item?
 
-For a chosen key, go to the child immediately to its right and find the least key there. This successor can take the original key’s place while keeping both neighboring ranges in order. Then remove the successor from its original leaf. A descent elsewhere in the tree may borrow from the left sibling, in which case its largest key rises and its rightmost subtree comes across. The C routine follows only the minimum, so we can keep our attention on the right sibling for its borrow.
-
-### Why join the children before deciding whether to borrow?
-
-If the left child exists, look for a red link into it or a red link to its own left child. Either means we can descend. Otherwise the left group needs a spare key. Color the current node black and both children red. The old separator now belongs to the left child’s group. Joining the left key, the separator, and a single right key makes a temporary 4-node. We can continue left. If the right sibling brought a pair of keys, we have a temporary 5-node. The old separator has come down, and we still need to send the sibling’s smaller key up in its place.
-
-### How do the rotations bring the sibling’s smaller key to the top?
-
-Follow just that key. It starts to the right of the old separator and then to the left, underneath the sibling’s larger key.
-
-- Rotate right at the sibling. Its smaller key is now the old separator’s immediate right child. The subtree between the sibling’s keys becomes the larger key’s left subtree.
-- Rotate left at the old separator. The same smaller key is now on top. The subtree between it and the old separator becomes the old separator’s right subtree.
-- Flip the colors at the top. The smaller sibling key can now serve as the separator. The old separator stays paired with the original left child, and the larger sibling key heads the group on the right.
-
-### When can we clear the link to the minimum?
-
-At the end of the prepared path, the current node has no left child. A red right child would lean the wrong way, and a black right child would put an extra black node on that path. Clear the link to this leaf, apply the insertion repairs on the way back up, and color the surviving root black.
+Addition of a data item can produce a 2-3 node with three data items. A merge with a one-item sibling makes a node with three data items, so a removal can leave such nodes on the way down from the root. We fix the nodes on the way back to the root.
 
 ## Calculating efficiency
 
 ### How many levels can a search visit?
 
-Each internal node of the 2–3 tree has at least two children. Because all leaves have the same depth, each additional level at least doubles the minimum number of leaves. A tree with n keys can therefore have only O(log n) levels.
+Each internal node of the 2-3 tree has at least two children. Because all leaves have the same depth, each additional level at least doubles the minimum number of leaves. Every leaf holds at least one data item, so the tree has at least as many data items as leaves. A tree with n data items can therefore have only O(log n) levels.
 
-Now count the binary nodes along a search path. Enter a group at its black node. Following a red link costs one extra step inside the group. A red node cannot have a red child, so the next step must enter a new group or end at a missing link. Even a path that takes every available red link visits at most twice as many keyed nodes as there are groups on the path. Its worst-case search time is still O(log n).
+Now count the data items along a search path. Enter a 2-3 node and check the one or two data items in the node. The next step must enter a new 2-3 node or end at a missing link. Even a path that checks every data item of each 2-3 node checks at most twice as many data items as there are 2-3 nodes on the path. Its worst-case search time is still O(log n).
 
-### How much work does an update add along that path?
+### How much work does a fix add along that path?
 
-Insertion compares keys on the way down and checks the links on the way back up. Removing the minimum also prepares the left child before descending. At each level, only a bounded number of links and colors can change. Both updates therefore take O(log n) time in the worst case.
+After either insertion or removal, there can be nodes that have three data items. On the way back to the root, eject the middle data item to the parent node and split the rest into a left and a right node, so that every node has one or two data items again. At each level, only a bounded number of operations are needed for this. Both fixes therefore take O(log n) time in the worst case.
 
-### What do we gain by keeping the keys in order?
+### How much work does a preparation add along that path?
 
-To read the keys in increasing order, visit the left subtree, then the current key, then the right subtree. This inorder traversal visits each stored key once and takes O(n) time. For membership queries alone, a hash table can find a key in constant expected time when the keys spread evenly and the load factor stays bounded.
-
-### How much storage do the updates use?
-
-The global array holds the node records for the lifetime of the program. Removing a key unlinks its node and leaves its array position occupied. An active insertion call needs the incoming link’s address, the key being inserted, a local node index, and a place to resume after its child returns. The child call uses its own frame but reads the same array. There are at most O(log n) active frames, each with a bounded amount of local storage, so the extra stack space is O(log n).
+When removing a data item, on the way down from the root, the node to visit is always prepared to have two or three data items. At each level, only a bounded number of operations are needed for this, so the preparation takes O(log n) time in the worst case.
 
 ## Glossary
 
-### 2–3 tree
+### 2-3 tree
 
 A balanced search tree whose nodes are 2-nodes or 3-nodes and whose leaves all have the same depth.
 
 ### 2-node
 
-A node that holds one key and, when internal, has a child on either side of that key.
+A node that holds one data item and, when internal, has a child on either side of that data. The number in each name counts children.
 
 ### 3-node
 
-A node that holds two ordered keys and, when internal, has three children. The middle child holds the keys between the two.
+A node that holds two ordered data items and, when internal, has three children. The middle child holds the data between the two.
 
 ### 4-node
 
-A temporary group of three ordered keys. It can form when a full node accepts another key or when two 2-nodes merge around a separator.
+A temporary node of three ordered data items. It can form when a full node accepts another data item or when two 2-nodes merge around a separator.
 
 ### 5-node
 
-A temporary group of four ordered keys. It can form during minimum deletion when a 2-node joins with its separator and a sibling that has a spare key.
+A temporary node of four ordered data items. It can form during minimum deletion when a 2-node merges with its separator and a sibling that has a spare data item.
 
 ### Separator
 
-A key in an internal node that divides the key ranges of adjacent children.
-
-### Successor
-
-The least stored key greater than a given key.
+A data item in an internal node that divides the data ranges of adjacent children.
 
 ### Split
 
-To send a middle key up and separate the keys and children on either side into groups of their own.
+To send a middle data item up and separate the data and children on either side into 2-3 nodes of their own.
 
 ### Borrow
 
-To move a spare key from an adjacent sibling through the parent. The child receives the old separator, and the sibling supplies the new one.
+To move a spare data item from an adjacent sibling through the parent. The child receives the old separator, and the sibling supplies the new one.
 
 ### Merge
 
-To combine adjacent children and the separator between them into a single group.
+To combine adjacent children and the separator between them into a single node.
 
-### Left-leaning red–black tree (LLRB)
+### Left-leaning red-black tree (LLRB)
 
-A binary search tree that represents a 2–3 tree using one binary node per key and a red left link between the keys of a 3-node.
+A binary search tree that represents a 2-3 tree using one binary node per data item and a red left link between the data of a 3-node.
 
 ### Red link
 
-A link joining two keys in the same 2–3 node. The child stores the color of its incoming link.
+A link joining two data items in the same 2-3 node. The child stores the color of its incoming link.
 
 ### Black link
 
-A link from a key in one 2–3 node to a child in a different 2–3 node.
+A link from a data item in one 2-3 node to a child in a different 2-3 node.
 
 ### Black height
 
-In this chapter, the number of black keyed nodes on a path from the root to a missing child. The count includes the black root and excludes the missing child.
+In this chapter, the number of black nodes on a path from the root to a missing child. The count includes the black root and excludes the missing child.
 
 ### Rotation
 
-A change of subtree root that raises a child and reconnects the subtree between the two keys to preserve their order.
+A change of subtree root that raises a child and reconnects the subtree between the two data items to preserve their order.
 
 ### Color flip
 
-A change to the colors of a node and its children that splits or joins groups while keeping the binary links in place.
+A change to the colors of a node and its children that splits or merges 2-3 nodes while keeping the binary links in place.
 
 ## Invariant
 
-An empty tree has no root. In either representation, every node in a nonempty tree is reachable by exactly one path from the root. Check the trees after an insertion or deletion has finished.
+An empty tree has no root. In either representation, every node in a nonempty tree is reachable by exactly one path from the root. 
 
-### What must hold in a 2–3 tree?
+### What must hold in a 2-3 tree?
 
-- **Keys.** Every node, including the root, holds one or two keys in increasing order. Each stored key occurs once in the tree.
-- **Children.** A leaf has no children. An internal node with one key has exactly two children. An internal node with two keys has exactly three.
-- **Search ranges.** Every key in the leftmost child’s subtree is smaller than the first key in the parent. Every key in the rightmost child’s subtree is larger than the last. When there is a middle child, every key in its subtree lies strictly between the parent’s keys. These bounds apply all the way down each subtree.
+- **Data.** Every node, including the root, holds one or two data items in increasing order. Each stored data item occurs once in the tree.
+- **Children.** A leaf has no children. An internal node with one data item has exactly two children. An internal node with two data items has exactly three.
+- **Search ranges.** Every data item in the leftmost child’s subtree is smaller than the first data in the parent. Every data item in the rightmost child’s subtree is larger than the last. When there is a middle child, every data item in its subtree lies strictly between the parent’s data. These bounds apply all the way down each subtree.
 - **Depth.** All leaves are the same distance from the root. The root itself may be the only leaf.
 
-### How can a 2–3 tree change height and still satisfy those rules?
+### How can a 2-3 tree change height and still satisfy those rules?
 
-A split below the root leaves the two pieces at the original depth. A split at the root adds a new root above both pieces, so every leaf gains a level together. During deletion, if the root gives up its last separator and its merged child fits in a single node after repair, that child becomes the root. Every leaf then loses a level together. A 4-node or 5-node may form while keys move, but each group must fit in an ordinary 2-node or 3-node when the update returns.
+A split below the root leaves the two pieces at the original depth. A split at the root adds a new root above both pieces, so every leaf gains a level together. During deletion, if the root gives up its last separator and its merged child fits in a single node after repair, that child becomes the root. Every leaf then loses a level together. A 4-node or 5-node may form while data move, but each node must fit in an ordinary 2-node or 3-node when the update returns.
 
-### What must hold in a left-leaning red–black tree?
+### What must hold in a left-leaning red-black tree?
 
-- **Binary search order.** Each binary node stores one key. Every key in its left subtree is strictly smaller and every key in its right subtree is strictly larger.
+- **Binary search order.** Each binary node stores one data item. Every data item in its left subtree is strictly smaller and every data item in its right subtree is strictly larger.
 - **Root color.** A nonempty tree has a black root.
 - **Link direction.** Every red link goes to a left child.
 - **Adjacent colors.** A red node has no red child. A path can never take two red links in succession.
 - **Black height.** Every path from the root to a missing child contains the same number of black nodes. Include the black root and stop before the missing child. For an empty tree the count is zero.
 
-### How do the binary rules recover the 2–3 tree?
+### How do the binary rules recover the 2-3 tree?
 
-Read a black node and its red left child as a single group. The keys appear in order, smaller on the left, with a child range before, between, and after them. A black node without a red child forms a group on its own. The red-link rules limit the size of each group. Check black height independently. Each black node starts a group, so equal black counts put all the leaves of the reconstructed 2–3 tree at the same depth.
+Read a black node and its red left child as a single 2-3 node. The data appear in order, smaller on the left, with a child range before, between, and after them. A black node without a red child forms a 2-3 node on its own. The red-link rules limit the size of each 2-3 node. Check black height independently. Each black node starts a 2-3 node, so equal black counts put all the leaves of the reconstructed 2-3 tree at the same depth.
 
-A new red link can temporarily lean right or extend another red link. A rotation can put the middle key above two red children, ready for a color change that splits the group. The full set of rules applies again when the update returns.
+A new red link can temporarily lean right or extend another red link. A rotation can put the middle data above two red children, ready for a color change that splits the 2-3 node. The full set of rules applies again when the update returns.
 
-### Why can a rotation keep the keys in order?
+### Why can a rotation keep the data in order?
 
-When a right child moves up, its left subtree holds keys greater than the old root and smaller than the new root. Reattach that subtree on the old root’s right, and both comparisons still lead to it. A right rotation moves the left child’s right subtree to the old root’s left for the same reason. The promoted node inherits the incoming color, so the subtree still meets its parent in the same way.
-
-### What does the caller need before it joins the children?
-
-The left child is black and has no red left child of its own. Compare paths starting just below the current node. On the left every path has to pass through that black child. If the right child were missing, the right path would end immediately, without passing through any black child. Both paths share everything above this point, so their black counts could never agree. The right sibling must exist. Its incoming link is black because at this point a red link could only lean left. Both children can now be colored red for the join.
-
-### What happens to black height when the root gives up its separator?
-
-At a black root, the join leaves the root black and turns both black children red. Every path passes through exactly one of those children, so each path loses one black node. The left and right sides still agree. If the joined group stays together after deletion, that drop is the lost level of the 2–3 tree. Farther down, a join at a red parent turns that parent black, making up for the black child each path loses.
-
-A borrow or a later split can instead leave a red key at the root. Coloring that root black adds one to every path and restores the level. If the tree has become empty, there is no root to recolor.
+When a right child moves up, its left subtree holds data greater than the old root and smaller than the new root. Reattach that subtree on the old root’s right, and both comparisons still lead to it. A right rotation moves the left child’s right subtree to the old root’s left for the same reason. The promoted node inherits the incoming color, so the subtree still meets its parent in the same way.
 
 ## Coding plan
 
-### Where do we store the tree and its root?
+### Which red links do we need to check?
 
-Keep each key, its child indices, and its incoming color in a slot of `nodes`. The array and its allocation count `size` are global. The caller provides a separate integer for its root and initializes it to `-1`. If the caller starts two trees with separate empty roots, each root leads to its own keys, but all insertions take slots from the same pool and count toward the same `CAP`. Pass the address of the chosen root to `add_val` or `delete_min`. Both functions return `void`.
+We need to check red links when we fix the tree. To check for a red link that leans right, we check if the right child is red and the left child is not. To check for a left-leaning 4-node, where the largest data item is on top, we check if the left child is red and the left child of the left child is red too. To check for a 4-node with its middle data item on top, we check if both children are red.
 
-### When do we use another array position?
+### What happens when we rotate part of a 2-3 node left?
 
-Follow the comparisons in `add_at` and stop on an equal key. At a missing link, ask `new_node` for a red node and store the returned index there. Each successful allocation advances `size`. Reusing unlinked slots would require keeping track of them, for instance with a free list. Here each allocation takes the next unused slot at `size`.
+When part of a 2-3 node leans right, meaning the smaller data item is the parent of the larger data item, we can rotate left to lean it left. Then the larger data item becomes the parent, and the smaller data item becomes its left child. The original left child of the larger data item becomes the right child of the smaller data item. The left child of the smaller data item and the right child of the larger data item stay the same. The larger data item takes the color the smaller one had, and the smaller one is colored red.
 
-When `size` reaches `CAP`, `new_node` returns `-1` before writing to the array. The caller stores it in the link where the search stopped. That link was already `-1`. Every existing key and link stays in place, so `fix_up` has nothing to repair on the way back. The public insertion function returns `void`, so the caller receives no success or failure result.
+### What happens when we rotate part of a 2-3 node right?
+
+When part of a 2-3 node leans left, meaning the larger data item is the parent of the smaller data item, we can rotate right to lean it right. Then the smaller data item becomes the parent, and the larger data item becomes its right child. The original right child of the smaller data item becomes the left child of the larger data item. The right child of the larger data item and the left child of the smaller data item stay the same. The smaller data item takes the color the larger one had, and the larger one is colored red.
+
+### What happens when we eject a data item to the parent 2-3 node?
+
+The data item on top has a red child on each side. No child link changes. Only the colors flip: the data item on top turns red and its two children turn black.
 
 ### In what order should we test for repairs?
 
-Consider a red left child whose new key has just attached on its right. In the child’s call, only its right link is red, so `fix_up` rotates left. The middle key rises in that subtree and the smaller key hangs from it on the left.
+Consider a red left child whose new data item has just attached on its right. In the child’s call, only its right link is red, so `fix_up` rotates left. The middle data rises in that subtree and the smaller data hangs from it on the left.
 
-Return to the parent’s call. It now sees consecutive red left links and rotates right. The middle key comes to the top with two red children. The final `if` in this same call sees them and invokes `eject_middle`. An `else if` after the right-rotation test would skip the split. Testing for the split only before that rotation would miss the two red children it exposes. The outer call finishes by coloring the surviving root black.
-
-### What should a check of our own observe?
-
-Start with a prediction about a completed insertion. If a rotation will move the subtree between two keys, record that subtree’s root index and name the child field that should receive it. After the insertion, assert that the field contains the recorded index.
-
-To check black height, stop at a missing link before indexing the array. An empty tree has a count of zero. At every existing node, compare the counts returned by its left and right children. They must agree. Return that common count for a red node and add one for a black node. Comparing at every branch checks every route and counts a nonempty black root exactly once. Check the settled colors and key order after the public call returns.
-
-### Which link should minimum deletion follow after a repair?
-
-In `delete_min_at`, clear the incoming link when the current node has no left child. Otherwise prepare the left child if it needs a key. During a borrow, the rotation writes the promoted key’s index through `ptr`. The address in `ptr` stays fixed, but the index stored at that address changes.
-
-A local index saved before the borrow would still identify the old separator, which is now the new root’s left child. Following the saved node’s left field would skip that child and the repairs due there. Read `*ptr` again and pass `&nodes[*ptr].left` to the recursive call. Call `fix_up` on return. The outer `delete_min` checks for an empty tree before the descent and again before coloring the root.
+Return to the parent’s call. It now sees consecutive red left links and rotates right. The middle data comes to the top with two red children. The final `if` in this same call sees them and invokes `eject_middle`. An `else if` after the right-rotation test would skip the split. Testing for the split only before that rotation would miss the two red children it exposes. The outer call finishes by coloring the surviving root black.
 
 ## New C syntax explained
 
@@ -247,242 +211,182 @@ Read `nodes[*ptr]` from the inside out. Suppose a parent calls the function with
 |---|---|
 | `ptr` | The address of the parent’s `left` field, a place that holds an integer. |
 | `*ptr` | The integer currently in that field. If a child exists, this is its array index. |
-| `nodes[*ptr]` | The child’s actual record at that index, with its key, color, and child fields. |
+| `nodes[*ptr]` | The child’s actual record at that index, with its data, color, and child fields. |
 
 If the stored index is `-1`, stop after reading the integer. There is no child record to look up. At the top of the tree the same steps start with `&root`, the address of the caller’s root variable.
 
 ### Which place in memory changes when we write through `ptr`?
 
-At the top of the tree the caller passes `&root`. In a left subtree it can pass `&nodes[i].left`. In both calls `ptr` points to the integer that leads into the subtree, and `*ptr` reads its current index. When a rotation writes `*ptr = r`, the caller will reach slot `r` on its next visit. The keys stay in their original array slots. At the minimum leaf, `*ptr = -1` writes to that same kind of integer. It cuts the link while the old leaf’s data stays in the pool.
-
-### When is it safe to look a grandchild up by index?
-
-In `red_l(ptr) && red_ll(ptr)`, C evaluates the left operand first. It calls `red_ll` only when the left child exists and is red, so that helper can safely read the child’s own left link. During deletion, `black_l(ptr) && !red_ll(ptr)` also checks that the left child exists before looking farther. Both `is_red` and `is_black` return false for a missing link.
-
-### Which index does the allocator keep when it advances the count?
-
-In `int i = size++`, `i` receives the value of `size` before the increment. That value selects the slot to initialize. The updated `size` points past the allocated slots, even when earlier nodes have been unlinked.
+At the top of the tree the caller passes `&root`. In a left subtree it can pass `&nodes[i].left`. In both calls `ptr` points to the integer that leads into the subtree, and `*ptr` reads its current index. When a rotation writes `*ptr = r`, the caller will reach slot `r` on its next visit. The data stay in their original array slots. At a missing link, `*ptr = new_node(val)` writes to that same kind of integer and attaches the new node.
 
 ## C code
 
-### Store and insert keys
+### Store and insert data
 
-#### Allocate a slot for a new key
+#### Allocate a slot for a new data item
 
 ```c
 enum { CAP = 100 };
 
 struct Rbtree_Node {
-	int data;
-	int left;
-	int right;
-	int red;
+    int data;
+    int left;
+    int right;
+    int red;                       // Red means same 2-3 node with parent.
 };
 
+/* Nodes array to store the tree nodes */
 struct Rbtree_Node nodes[CAP];
 int size = 0;
 
-/* Each allocation takes a fresh slot, including after a deletion. */
+/* New node always added into 2-3 leaf node */
 int new_node(int val) {
-	if (size == CAP) {
-		return -1;
-	}
-	int i = size++;
-	nodes[i].data = val;
-	nodes[i].left = -1;
-	nodes[i].right = -1;
-	nodes[i].red = 1;
-	return i;
+    if (size == CAP) { return -1; }
+    int i = size++;
+    nodes[i].data = val;
+    nodes[i].left = -1;
+    nodes[i].right = -1;
+    nodes[i].red = 1;
+    return i;
 }
 ```
 
 #### Read the colors of the child links
 
 ```c
+/* Check if i is a red node */
 int is_red(int i) {
-	return i != -1 && nodes[i].red;
+    return i != -1 && nodes[i].red;
 }
 
+/* Check if l is a red node, assume ptr is valid */
 int red_l(int *ptr) {
-	return is_red(nodes[*ptr].left);
+    return is_red(nodes[*ptr].left);
 }
 
+/* Check if r is a red node, assume ptr is valid */
 int red_r(int *ptr) {
-	return is_red(nodes[*ptr].right);
+    return is_red(nodes[*ptr].right);
 }
 
-/* The caller has checked that the left child exists. */
+/* Check if ll is a red node, assume ptr is valid and has left child */
 int red_ll(int *ptr) {
-	return red_l(&nodes[*ptr].left);
-}
-
-/* The caller has checked that the right child exists. */
-int red_rl(int *ptr) {
-	return red_l(&nodes[*ptr].right);
+    return red_l(&nodes[*ptr].left);
 }
 ```
 
 #### Rotate through the incoming link
 
 ```c
+/*
+ * Rotate left, with no test: the red right child r becomes the top and
+ * i becomes its red left child. r must exist. r takes i's color, so the
+ * node above sees no change. The caller decides when to rotate.
+ */
 void rotate_left(int *ptr) {
-	int i = *ptr;
-	int r = nodes[i].right;
-	/* Keep the subtree whose keys lie between i and r. */
-	int rl = nodes[r].left;
-	nodes[r].left = i;
-	nodes[i].right = rl;
-	nodes[r].red = nodes[i].red;
-	nodes[i].red = 1;
-	*ptr = r;
+    int i = *ptr;
+    int r = nodes[i].right;
+    int rl = nodes[r].left;
+    *ptr = r;
+    nodes[r].left = i;
+    nodes[i].right = rl;
+    nodes[r].red = nodes[i].red;
+    nodes[i].red = 1;
 }
 
+/*
+ * Rotate right, with no test: the mirror image. The red left child l
+ * becomes the top and i becomes its red right child. l must exist.
+ */
 void rotate_right(int *ptr) {
-	int i = *ptr;
-	int l = nodes[i].left;
-	int lr = nodes[l].right;
-	nodes[l].right = i;
-	nodes[i].left = lr;
-	nodes[l].red = nodes[i].red;
-	nodes[i].red = 1;
-	*ptr = l;
+    int i = *ptr;
+    int l = nodes[i].left;
+    int lr = nodes[l].right;
+    *ptr = l;
+    nodes[l].right = i;
+    nodes[i].left = lr;
+    nodes[l].red = nodes[i].red;
+    nodes[i].red = 1;
 }
 ```
 
-#### Split a group and repair its links
+#### Split a 2-3 node and repair its links
 
 ```c
-/* Both children are red. Recoloring sends the middle key up. */
+/*
+ * Eject middle: both children are red. That is three data items in one
+ * node, more than a 2-3 node may hold, so split it. The children
+ * turn black (two separate nodes) and i turns red (the middle data item
+ * moves up into the parent's node). No link changes, and the number
+ * of black nodes on every path stays the same.
+ */
 void eject_middle(int *ptr) {
-	int i = *ptr;
-	int l = nodes[i].left;
-	int r = nodes[i].right;
-	nodes[i].red = 1;
-	nodes[l].red = 0;
-	nodes[r].red = 0;
+    int i = *ptr;
+    int l = nodes[i].left;
+    int r = nodes[i].right;
+    nodes[i].red = 1;
+    nodes[l].red = 0;
+    nodes[r].red = 0;
 }
 
-/* A rotation replaces *ptr. Each test reads the current root. */
+/*
+ * Coming back up: three repairs, always in this order. Each one tests
+ * for its own case and leaves the subtree alone otherwise. A rotation
+ * writes the new top back through ptr, so the next repair starts from
+ * the right node.
+ */
 void fix_up(int *ptr) {
-	if (red_r(ptr) && !red_l(ptr)) {
-		rotate_left(ptr);
-	}
+    if (red_r(ptr) && !red_l(ptr)) {
+        rotate_left(ptr);
+    }
 
-	if (red_l(ptr) && red_ll(ptr)) {
-		rotate_right(ptr);
-	}
+    if (red_l(ptr) && red_ll(ptr)) {
+        rotate_right(ptr);
+    }
 
-	if (red_l(ptr) && red_r(ptr)) {
-		eject_middle(ptr);
-	}
+    if (red_l(ptr) && red_r(ptr)) {
+        eject_middle(ptr);
+    }
 }
 ```
 
-#### Follow the search path and insert the key
+#### Follow the search path and insert the data
 
 ```c
+/* Add a data item to the llrb subtree */
 void add_at(int *ptr, int val) {
-	int i = *ptr;
+    int i = *ptr;
 
-	if (i == -1) {
-		/* When the pool is full, new_node returns the empty link. */
-		*ptr = new_node(val);
-		return;
-	}
+    /* If the current node is empty, save a new node to the address */
+    if (i == -1) {
+        *ptr = new_node(val);
+        return;
+    }
 
-	if (val == nodes[i].data) {
-		return;
-	} else if (val < nodes[i].data) {
-		add_at(&nodes[i].left, val);
-	} else {
-		add_at(&nodes[i].right, val);
-	}
+    if (val == nodes[i].data) {
+        /* Not add duplicate data item */
+        return;
+    } else if (val < nodes[i].data) {
+        /* Recursion to the left child */
+        add_at(&nodes[i].left, val);
+    } else {
+        /* Recursion to the right child */
+        add_at(&nodes[i].right, val);
+    }
 
-	fix_up(ptr);
+    /* Fix invariant */
+    fix_up(ptr);
 }
 
+/* Add a data item to the llrb tree */
 void add_val(int *root, int val) {
-	add_at(root, val);
+    /* Add a data item with recursion */
+    add_at(root, val);
 
-	if (*root == -1) {
-		return;
-	}
+    /* New node might fail on an empty tree, so root could still be -1 */
+    if (*root == -1) { return; }
 
-	nodes[*root].red = 0;
+    /* Root could become red during fix */
+    nodes[*root].red = 0;
 }
 ```
-
-### Remove the minimum
-
-#### Prepare the left child
-
-```c
-int is_black(int i) {
-	return i != -1 && !nodes[i].red;
-}
-
-int black_l(int *ptr) {
-	return is_black(nodes[*ptr].left);
-}
-
-/* Both children exist. Bring their parent's separator down. */
-void merge_to_children(int *ptr) {
-	int i = *ptr;
-	int l = nodes[i].left;
-	int r = nodes[i].right;
-	nodes[i].red = 0;
-	nodes[l].red = 1;
-	nodes[r].red = 1;
-}
-```
-
-#### Remove the minimum and repair the path
-
-```c
-void delete_min_at(int *ptr) {
-	if (nodes[*ptr].left == -1) {
-		*ptr = -1;
-		return;
-	}
-
-	if (black_l(ptr) && !red_ll(ptr)) {
-		merge_to_children(ptr);
-
-		if (red_rl(ptr)) {
-			/* Bring the right sibling's nearer key to the top. */
-			rotate_right(&nodes[*ptr].right);
-			rotate_left(ptr);
-			eject_middle(ptr);
-		}
-	}
-
-	/* A borrow may have changed which node holds the left link. */
-	delete_min_at(&nodes[*ptr].left);
-	fix_up(ptr);
-}
-
-void delete_min(int *root) {
-	if (*root == -1) {
-		return;
-	}
-
-	delete_min_at(root);
-
-	if (*root == -1) {
-		return;
-	}
-
-	nodes[*root].red = 0;
-}
-```
-
-### Check your understanding
-
-- The leftmost child needs a key and its right sibling can lend one. After the rotation at the sibling, which key is the old separator’s right child? Where will the old separator end up after the borrow?
-- Two search paths cross the same number of 2–3 nodes. How can one visit more binary nodes, and what limits the extra visits?
-- A rotation receives `&nodes[i].left`. When it writes `*ptr = r`, which field changes? Where do the keys stay?
-- A full pool loses its minimum. Why does the next insertion of a new key still fail, and why can a search still find the other keys?
-
-To check your reasoning, follow the sibling’s smaller key up and the old separator down to the left group. For the path length, pair each red step with the black node that preceded it. For the pointer, substitute the caller’s field for `*ptr`. For the full pool, compare `size` before and after the deletion.
-
-Draw the tree as you insert keys in descending order. Then remove the minimum. Before each repair, predict which key will move or which links will change color. Check your final drawing by counting the black nodes along every path to a missing child.

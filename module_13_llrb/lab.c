@@ -74,11 +74,11 @@ void rotate_left(int *ptr) {
     int i = *ptr;
     int r = nodes[i].right;
     int rl = nodes[r].left;
+    *ptr = r;
     nodes[r].left = i;
     nodes[i].right = rl;
     nodes[r].red = nodes[i].red;
     nodes[i].red = 1;
-    *ptr = r;
 }
 
 /*
@@ -95,11 +95,11 @@ void rotate_right(int *ptr) {
     int i = *ptr;
     int l = nodes[i].left;
     int lr = nodes[l].right;
+    *ptr = l;
     nodes[l].right = i;
     nodes[i].left = lr;
     nodes[l].red = nodes[i].red;
     nodes[i].red = 1;
-    *ptr = l;
 }
 
 /*
@@ -107,14 +107,14 @@ void rotate_right(int *ptr) {
  * node, more than a 2-3 node may hold, so split it. The children
  * turn black (two separate nodes) and i turns red (the middle key
  * moves up into the parent's node). No link changes, and the number
- * of black nodes on every path stays the same. 
+ * of black nodes on every path stays the same.
  *
  *              i (black)                  i (red)
  *             / \                        / \
  *      (red) l   r (red)   =>   (black) l   r (black)
- *           / \ / \                    / \ / \ 
+ *           / \ / \                    / \ / \
  *         ll lr rl rr                ll lr rl rr
- * 
+ *
  */
 void eject_middle(int *ptr) {
     int i = *ptr;
