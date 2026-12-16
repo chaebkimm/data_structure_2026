@@ -146,7 +146,7 @@ A change to the colors of a node and its children that splits or merges 2-3 node
 
 ## Invariant
 
-An empty tree has no root. In either representation, every node in a nonempty tree is reachable by exactly one path from the root. 
+An empty tree has no root. In either representation, every node in a nonempty tree is reachable by exactly one path from the root.
 
 ### What must hold in a 2-3 tree?
 
@@ -167,15 +167,23 @@ A split below the root leaves the two pieces at the original depth. A split at t
 - **Adjacent colors.** A red node has no red child. A path can never take two red links in succession.
 - **Black height.** Every path from the root to a missing child contains the same number of black nodes. Include the black root and stop before the missing child. For an empty tree the count is zero.
 
-### How do the binary rules recover the 2-3 tree?
+### Which normal representations of a 2-3 node exist?
 
-Read a black node and its red left child as a single 2-3 node. The data appear in order, smaller on the left, with a child range before, between, and after them. A black node without a red child forms a 2-3 node on its own. The red-link rules limit the size of each 2-3 node. Check black height independently. Each black node starts a 2-3 node, so equal black counts put all the leaves of the reconstructed 2-3 tree at the same depth.
+In the normal state, when no update is in progress, a 2-node is represented by a black node with no red children. A 3-node is represented by a black node whose only red child is its left child. No other red link touches that pair. Each black node starts a 2-3 node, so equal black counts put all the leaves of the 2-3 tree at the same depth.
 
-A new red link can temporarily lean right or extend another red link. A rotation can put the middle data above two red children, ready for a color change that splits the 2-3 node. The full set of rules applies again when the update returns.
+### Which temporary representations of a 2-3 node exist during an insertion?
+
+A red link can be attached to a 2-3 node in the normal state. If a red link is attached to the left of a 2-node, we have a 3-node in the normal state. If a red link is attached to the right of a 2-node, we have a right-leaning 3-node.
+
+If a red link is attached to the left of the red left child of a 3-node, we have a left-leaning 4-node, with two red left links in a row. If a red link is attached to the right of the red left child of a 3-node, we have a zigzag 4-node. If a red link is attached to the right of the black parent of a 3-node, we have a balanced 4-node, with its middle data item on top.
 
 ### Why can a rotation keep the data in order?
 
 When a right child moves up, its left subtree holds data greater than the old root and smaller than the new root. Reattach that subtree on the old root’s right, and both comparisons still lead to it. A right rotation moves the left child’s right subtree to the old root’s left for the same reason. The promoted node inherits the incoming color, so the subtree still meets its parent in the same way.
+
+### How do we turn each temporary representation back into a normal one?
+
+For a right-leaning 3-node, rotating left at the top makes it a normal 3-node. For a balanced 4-node, we can flip the colors to split it. For a left-leaning 4-node, rotating right at the top makes it a balanced 4-node, which we can handle. For a zigzag 4-node, we can rotate left at the elbow, the red left child, to make it a left-leaning 4-node, which we can handle. The split attaches a red link to the parent 2-3 node, so the same cases can repeat one level up.
 
 ## Coding plan
 
