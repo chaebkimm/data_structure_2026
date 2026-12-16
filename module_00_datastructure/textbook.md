@@ -2,70 +2,92 @@
 
 ## Thinking Logically
 
-### The social media app
+### A social media app
 
-Imagine you are building a new social media application. Your app needs to handle posts, comment threads, and data on who follows whom. Because the shape of the information changes depending on the feature, the way we store it changes, too.
+Imagine how a social media app works behind the scenes. Users write posts, leave comments, and follow one another.
 
-- The feed (list): When a user opens the app, they see a chronological feed of posts. This is a simple, straight line. One post follows another.
-- The comments (tree): If a user clicks on a post, they see the comments. User A leaves a comment. User B and User C reply to User A. User D replies to User C. This branches out like a family tree (a nested hierarchy).
-- The follower network (graph): If you map out how users connect to each other, it becomes an interconnected web. You follow John, John follows Mary, Mary follows you back, and you both follow a celebrity. It is a network of connections.
+- When you open the app, you see **posts** in your feed from newest to oldest.
+- You can leave **comments** on a post and reply to other comments.
+- You can follow other users, and other users can follow you. The people who follow you are your **followers**.
 
-### What information does the program store?
+### How should we store posts?
 
-The program processes and saves information such as usernames, post content, timestamps, and follower counts.
+Suppose everyone sees the same posts in the same order, newest first. Each post can store a link to the next older post so the app knows what to show as you scroll.
 
-### How can the program organize it?
+When a new post arrives, the app links it to the current first post, then makes the new post the start of the feed. The links between older posts stay the same.
 
-Programmers organize stored information according to the actions a program perform—like lining up posts in a chronological List or linking users together in a graph.
+### How should we store comments?
+
+Replies appear under the comment they respond to. To make them easy to find, we can keep a list of replies with each comment. Each reply can have its own list of replies, too.
+
+### How should we store follower information?
+
+Your profile shows both the people you follow and the people who follow you. Suppose we store only a list of the people each user follows. To find your followers, the app would have to check every user's list to see whether you are on it.
+
+We can save that work by keeping both lists for each user. When you follow Mina, the app adds Mina to the list of people you follow and adds you to Mina's list of followers.
 
 ### What does efficiency mean?
 
-Programs consume processing time and memory. Efficiency is the evaluation of the processing steps and memory required under a specific workload. Because a data structure often uses additional memory to reduce processing work, both resources cannot always be minimized simultaneously.
+Should the app count your followers every time someone views your profile?
 
-### How can we count the work?
+It could store your follower count and update it whenever someone follows or unfollows you. This saves the work of counting everyone again, but it requires extra storage. To decide which approach is more efficient, we need to consider both work and storage.
 
-Store ten user IDs in an array. If we know the position we want, reading that item inspects one ID. If we know only the ID's value, compare items from the beginning until a match appears. Finding the last item or confirming that no match exists inspects all ten IDs.
+### How do we measure work?
 
-Now store one hundred IDs. Reading a known position still inspects one ID. Searching for a value at the end or absent from the array inspects one hundred IDs. Count the inspected items first, then ask how that count changes as the input grows.
+To count your followers from the list, the app checks each entry once. With 10 followers, it checks 10 entries. With 1,000 followers, it checks 1,000 entries. The amount of work grows in proportion to the number of followers.
 
-### How does storage grow?
+In general, we measure work by asking how it changes as the amount of data grows.
 
-The array needs ten integer slots for ten IDs and one hundred slots for one hundred IDs. Either search can use a fixed number of extra variables to record the current position and target. The stored input grows, while the extra search storage stays constant. Count processing work, stored input, and extra storage separately.
+### How do we measure storage?
+
+How much more storage do we need as the amount of data grows?
+
+To record *who* follows you, we need one entry per follower. The amount of storage required for the list grows in proportion to the number of followers.
+
+To record *how many* followers you have, we can use a single fixed-size integer. The integer uses the same amount of storage whether you have 10 followers or 1,000.
 
 ### How do we express this growth?
 
-Let `n` be the number of stored IDs. A cost whose bound stays constant as `n` grows is written `O(1)`. Reading a known position takes `O(1)` work. A cost bounded by a constant multiple of `n` for large enough inputs is written `O(n)`. Checking every ID takes `O(n)` work. This way of expressing a growth bound is called Big O notation.
+Let `n` be the number of followers you have. We use the word *cost* for either the work a task requires or the storage it uses. Big O notation gives an upper bound on how that cost grows as `n` increases.
 
-The array uses `O(n)` storage, and the search uses `O(1)` extra storage. A time bound describes work; a space bound describes storage. A linear search can therefore take `O(n)` time while using `O(1)` extra space.
+We write `O(n)` if the cost is at most a constant multiple of `n` for all sufficiently large values of `n`. Counting the followers on your list takes `O(n)` work. The list requires `O(n)` storage.
 
-### Which search case are we counting?
+We write `O(1)` if the cost stays within a fixed bound as `n` grows. Reading a stored follower count takes `O(1)` work, and the count itself requires `O(1)` storage. When someone follows or unfollows you, changing the count by one adds only `O(1)` work on top of updating the lists.
 
-A value search can stop after one comparison if the first ID matches. This is the best case. It needs `n` comparisons if the ID is last or absent. This is the worst case. An average depends on how often the different cases occur in the workload.
+### How do we weigh work against storage?
 
-State the case before giving its cost. Here the value search has `O(1)` best-case time and `O(n)` worst-case time. Big O describes a bound on the chosen cost; the notation itself does not select the worst case.
+Both approaches store the same list of followers. If we keep just the list, the app does `O(n)` work each time it displays your follower count. If we also store the count, the app uses `O(1)` extra storage and does `O(1)` work to read it.
+
+If you have many followers and people view your profile often, storing one extra number saves the app a lot of repeated work.
+
+A chain of posts, a comment's list of replies, and a user's two lists with a stored follower count are all examples of a data structure, a way of organizing stored data for a task.
 
 ## Glossary
 
 ### Data
 
-The raw information a computer program processes, such as usernames, text, numbers, or passwords.
+Information a computer program processes, such as usernames, text, numbers, or passwords.
 
 ### Data structure
 
-The way programmers organize stored information according to the actions a program must perform. Different shapes of data (like Lists, Trees, or Graphs) require different structures.
+A way of organizing stored data to suit the tasks a program needs to perform. The best choice depends on the form of the data and how the program uses it.
 
 ### Efficiency
 
-The measure of the processing time and memory required for a workload, often involving a tradeoff between minimizing steps and saving space.
+A measure of how much work and storage a task requires. There is often a trade-off between doing less work and using less storage.
 
 ### Big O notation
 
-A notation for an upper bound on how work or storage grows with the input size. State the measured resource and the input case separately.
+A way to express an upper bound on how much work or storage a task needs as the amount of data grows. Growth in work is called *time complexity* and growth in storage is called *space complexity*.
 
 ### O(1)
 
-Pronounced "O of 1." A constant upper bound as the input grows. Reading one known array position takes constant work; keeping a fixed number of search variables takes constant extra storage.
+Pronounced "O of one." The cost stays within a fixed bound as `n`, the amount of data, grows.
 
 ### O(n)
 
-Pronounced "O of N." An upper bound proportional to input size `n`. Inspecting every stored ID takes linear work; storing all `n` IDs takes linear space.
+Pronounced "O of n." For all sufficiently large values of `n`, the cost is at most a constant multiple of `n`, where `n` is the amount of data.
+
+### List
+
+An ordered collection of entries. Chapter 1 keeps the entries together in one place. Chapter 7 links each entry to the next.
