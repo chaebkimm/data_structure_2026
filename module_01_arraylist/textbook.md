@@ -1,218 +1,215 @@
 # Chapter 1. Keeping data together in one place
 
-We will pack items to the left in the array.
-
 ## Thinking logically
 
-### Why should we keep data together?
+### Why keep data together?
 
-When you want to do the same task for all your data, having it gathered in one place makes it easy to just go through the items one by one.
+When we need to do the same thing to every item, keeping the items together makes it easy to process them one by one. Let’s reserve enough slots in advance and fill them from left to right without leaving any gaps.
 
-### How much space should be set aside?
+### What information should we keep track of?
 
-If you already know the most items you'll need, you can just set aside that much space from the start.
-
-### Which metadata is useful?
-
-If you track the total count of stored items, you can easily distinguish between the occupied memory and the available unused capacity.
+If we record how many items we have stored, we can tell where the data ends and the unused slots begin.
 
 ### How do we add data?
 
-Simply add new data to the end of the existing data. To add data in the middle, start with the last item and shift each one space to the right, working back to the target spot. Then, place your new data into the empty spot. Make sure to increase the count by one after adding. 
+To add an item at the end, put it in the first unused slot. To insert an item in the middle, move everything from the insertion position onward one slot to the right. Put the new item in the slot that opens up.
 
-### What should we check when adding data?
+### What should we check before adding an item?
 
-First, check that the array has room for one more item by comparing the current item count against the total capacity. Then, check that the insertion position is valid, which is from `0` through the current count. 
+First, compare the number of stored items with the array's capacity to see whether there is room for one more. Then check that the insertion position is valid.
 
-### What happens if the space is full?
+### What happens when the array is full?
 
-If the space is full, we cannot add another item.
+The array has a fixed capacity. Once it is full, we cannot add another item. We could set aside a larger block of memory and copy the items into it, but this chapter covers only fixed-capacity arrays.
 
-### How do we find data by its position?
+### How do we read an item at a given position?
 
-Calculate the exact memory address from its position, then jump straight to that spot.
+Calculate the memory address from the position and go straight to that address.
 
-### How do we find data by its value?
+### How do we find an item by value?
 
-Start at the beginning and check the items one by one until you find a match. Return its position when you find a match, or `-1` if there is none.
+Start at the beginning and check one item at a time until we find a match or reach the end of the list.
 
-### How do we delete data?
+### How do we delete an item?
 
-To close the gap, shift all data after the deleted item one space to the left. The count should be decreased by one. 
+Move every item after the deleted item one slot to the left to close the gap.
 
 ## Calculating efficiency
 
-### Memory efficiency
+### Storage efficiency
 
-Regardless of the number of stored items, the array reserves its full capacity.
+The array reserves storage for its full capacity, regardless of how many items it holds. If the capacity is much larger than the number of items we need to store, many slots go unused.
 
-### Efficiency of adding data
+### Adding an item
 
-The workload increases based on the number of items shifted. On average, this work is proportional to the total number of stored items.
+Let `n` be the number of stored items. If the array has room, adding an item at the end takes `O(1)` work because nothing has to move. Inserting at the front moves all `n` items and takes `O(n)` work. If all insertion positions are equally likely, we move half the items on average. This is still `O(n)` work.
 
-### Efficiency of finding data by its position
+### Reading an item by position
 
-The workload is constant because the memory address is calculated from the position.
+Reading an item by position takes `O(1)` work. The slots are contiguous and each holds the same number of bytes. To find the address of a slot, multiply its zero-based index by the number of bytes per slot and add the result to the starting address of the array.
 
-### Efficiency of finding data by its value
+### Finding an item by value
 
-The workload grows with every item checked. On average, the effort is directly proportional to the total number of stored items.
+If the first item matches, we check just one item, which takes `O(1)` work. If the only match is at the end or there is no match, we check all `n` items, which takes `O(n)` work. If the first match is equally likely to be at any position, a successful search checks about half the items on average. This also takes `O(n)` work.
 
-### Efficiency of deleting data
+### Deleting an item
 
-The workload increases based on the number of items shifted. On average, this work is proportional to the total number of stored items.
+Deleting the last item takes `O(1)` work because nothing has to move. Deleting the first item moves every remaining item and takes `O(n)` work. If all positions are equally likely, we move about half the items on average. This is still `O(n)` work.
 
 ## Glossary
 
 ### Contiguous memory
 
-Memory spaces that are placed right next to each other in a single, unbroken line. Also called contiguous storage or consecutive memory locations.
+Memory locations that sit next to one another without any gaps. Also called contiguous storage or consecutive memory locations.
 
 ### Array
 
-A data structure where you set aside a fixed amount of memory space ahead of time to store a certain number of items.
+A data structure that reserves a fixed block of memory for a given number of items.
 
-The array used here is also called a fixed-size array or fixed-length array. Its number of slots does not change.
+The array we use in this chapter is also called a fixed-size array or a fixed-length array. Its number of slots stays the same.
 
 ### List
 
-A data structure that stores items in an ordered sequence. Also called a sequence in this context. Ordered means the items have positions; it does not mean their values are sorted.
+A data structure that stores items in order. Also called a sequence. Each item has a position in the list. The values need not be sorted.
 
 ### Array list
 
-A list that is built using an array under the hood. Also written as array-based list or ArrayList.
+A list implemented with an array. It is also called an array-based list. The name is sometimes written as ArrayList.
 
-This chapter uses a fixed-capacity array list. A version that grows its underlying storage is often called a dynamic array or resizable array.
+An array list can use a fixed-capacity array or a dynamic array, also called a resizable array, that can grow as more storage is needed.
 
 ### Index
 
-The numerical position of a single item in an array or list. Also called a subscript or position. In this chapter, indices start at 0.
+A number that identifies the position of an item. Also called a subscript or position. Indices often start at 0.
 
 ### Element
 
-A single item stored inside an array or list. Also called an item or entry.
+A single item stored in an array or list. Also called an item or entry.
 
 ### Size
 
-The actual number of elements currently being stored inside the data structure. Also called the element count, item count, or list length.
+The number of elements currently stored in a data structure. Also called the element count, item count, or list length.
 
-Here, size counts stored elements, not bytes. The length of the underlying array counts all its slots, so it equals capacity instead.
+Size counts elements. The number of bytes they occupy is a separate measurement. The length of the underlying array counts every slot, including unused ones, so it equals the list's capacity.
 
 ### Capacity
 
-The total number of items the underlying array has space for before it runs out of room. Also called the allocated slot count. For this fixed-capacity list, it is the maximum size.
+The maximum number of elements an array can hold. Also called the allocated slot count. For a fixed-capacity list, this is the largest possible size.
 
 ## Invariant
 
-### What is the invariant (the golden rule) in this data structure?
+### What rule must an array list follow?
 
-Pack all items contiguously in memory. No empty gaps.
+An invariant is a rule that must hold before and after each operation. In an array list, the items start at the beginning of the array and leave no gaps. If there are `size` items, only the slots from `0` through `size - 1` belong to the list. Ignore any values left in the slots after them.
 
-### What is the benefit from the invariant?
+### Why is this rule useful?
 
-The item is found in one step by calculating the memory address from its index.
+We can calculate an item's memory address directly from its position in the list and read it in one step.
 
-### How is the invariant maintained during insertion?
+### How do we keep the rule when inserting an item?
 
-By adding items only at the end or in the middle. When adding in the middle, shift all subsequent items one space to the right to create an empty spot for the new item.
+Insert anywhere from the first position through the position just after the last item. To make room in the middle, move the items starting at the insertion position one slot to the right.
 
-### How the invariant is kept during deletion?
+### How do we keep the rule when deleting an item?
 
-To close the gap left by the removed item, shift all subsequent items one space to the left.
+Move every item after the deleted item one slot to the left to fill the gap.
 
-### What happens if the invariant is broken?
+### What happens if we break the rule?
 
-If a gap appears in contiguous memory, the indices no longer reflect the data's true order. Consequently, memory addresses cannot be calculated from the index alone, and the system loses track of which locations contain valid data versus empty space.
+If there is a gap, the item at index `i` in the list may no longer be in slot `i` of the array. We can no longer calculate the item's address from its list index alone. The size alone can no longer tell us which slots hold valid data.
 
 ## Coding plan
 
-### Saving data in an array
+### Declaring an array and storing data
 
-- Declare an array: Choose a fixed capacity and set aside that many slots.
-- Choose position: Pick the very first number (spot) in memory that doesn't have data saved in it yet.
-- Save data: Put your data into that chosen spot.
-- Update count: Increase the total count of your stored data by 1.
+- Choose a fixed capacity and declare an array with that many slots.
+- Store the initial values in order, starting with the first slot.
+- Record the number of items in the list.
+- Declare a variable to hold the position of the item we want to read or change.
 
-### Reading or changing data at a specific number
+### Reading or changing an item at a given index
 
-- Check number: Make sure the number you want actually has data saved in it.
-- Read value: Read what is saved at that number in the array.
-- Change value: Update the value saved at that number.
+- Check that the index is at least `0` and less than `size`. If the check fails, do nothing.
+- Read the value at that index.
+- Store the new value at the same index.
 
-### Finding data by its value
+### Finding an item by value
 
-- Choose target: Set `target` to the value you want to find.
-- Compare values: Start at `index = 0` and compare each stored item with `target` while `index < size`.
-- Stop at a match: Use `break` when the values match. The first matching position remains in `index`.
-- Recognize no match: If the loop finishes without a match, `index` equals `size`.
+- Store the value we want to find in `target`.
+- Start at `index = 0`. While `index < size`, compare each item with `target`.
+- When the values match, use `break` to leave the loop. The first matching position remains in `index`.
+- If the loop finishes without a match, `index` equals `size`.
 
-### Deleting data at a specific number
+### Deleting an item at a given index
 
-- Check number: Make sure the number actually has data saved in it.
-- Shift data: Move everything that comes right after the deleted spot one space to the left.
-- Decrease count: Decrease the total count of your data by 1.
+- Check that the index is at least `0` and less than `size`. If the check fails, do nothing.
+- Move every item after that index one slot to the left.
+- Decrease `size` by one.
 
-If we shift items starting from the rightmost end, we will overwrite existing data before it can be moved. Starting from the left (immediately after the deleted spot) ensures we safely shift data into the vacated space.
+Start with the item immediately to the right of the gap and work toward the end. If we started at the rightmost item, we would overwrite the next value we need to move.
 
-### Adding data to a specific number
+### Inserting an item at a given index
 
-- Check number and capacity: Make sure the spot connects to your existing data and fits inside your total memory size.
-- Shift data: Starting from the last item down to the spot where you want to add, shift each item one space to the right.
-- Save data: put your new data into the newly cleared spot.
-- Increase count: increase the total count of your data by 1.
+- Check that the array has room and that the insertion index is between `0` and `size`, inclusive. If either check fails, do nothing.
+- Move each item from the insertion index onward one slot to the right.
+- Store the new item in the slot that opens up.
+- Increase `size` by one.
 
-If we shift elements starting from the left (the insertion point), we will overwrite existing data before it can be moved. Starting from the right (the last item) ensures we safely shift data into the vacated space.
+Start with the rightmost item and work back toward the insertion index. If we started at the insertion index, we would overwrite the next value we need to move.
 
 ## New C syntax explained
 
-### `[capacity]` (creating an array)
+### `[capacity]` (declaring an array)
 
-To create an array in C, you use square brackets `[]` immediately after the name of your variable. Inside these brackets, you write the exact number of items you want to store. For example, writing `int array[10];` tells the computer to set aside a single, continuous block of memory big enough to hold exactly 10 integers. Because this space is fixed, you must know the maximum capacity you need right from the start.
+To declare an array in C, put square brackets `[]` after the variable name. Write the maximum number of items inside the brackets. For example, `int array[6];` reserves six consecutive slots for integers. The number of slots is fixed, so we choose the capacity when we declare the array.
 
-### `[index]` (accessing data)
+### `= {...}` (initializing an array)
 
-Once the array is created, you use the square brackets again to look at or change the data inside it. You simply put the specific number (the index) of the item you want inside the brackets. In C, counting always starts at 0, not 1. Therefore, `array[0]` lets you access the very first item, `array[1]` accesses the second item, and so on.
+To give the array initial values, write `= {value0, value1, value2, ...}` before the semicolon. The values fill the slots in order, starting at index `0`. If the initializer has fewer values than the array has slots, C fills the remaining integer slots with zeros. For example, `int array[6] = {100, 200, 300, 400, 500, 0};` stores 100, 200, 300, 400, 500, and 0 in the six slots.
 
-## C Code
+### `[index]` (accessing an item)
 
-### Saving data in an array
+After declaring an array, use square brackets to read or change an item. Put its index inside the brackets. C counts from `0`, so `array[0]` accesses the first item and `array[1]` accesses the second.
+
+## C code
+
+### Declaring an array and storing data
 
 ```c
-/* Declare fixed storage */
-int array[10] = {100, 200, 300, 400, 500, 0, 0, 0, 0, 0};
-int array_capacity = 10;
+/* Declare the array and store the initial values */
+int array[6] = {100, 200, 300, 400, 500, 0};
+int array_capacity = 6;
 
-/* Setup item count */
+/* Set the number of items */
 int size = 5;
 
-/* Position to access item */
+/* Declare the position variable */
 int pos;
 ```
 
-### Reading or changing data at a specific number
+### Reading or changing an item at a given index
 
 ```c
 pos = 1;
 
-/* Check number */
+/* Check the index against the number of items */
 if (pos >= 0 && pos < size) {
-        
-        /* Read data */
+
+        /* Read the value */
         int data = array[pos];
 
-        /* Change data */
-        array[pos] = 500;
+        /* Change the value */
+        array[pos] = 150;
 }
 ```
 
-### Finding data by its value
-
+### Finding an item by value
 
 ```c
-/* Target value to find */
+/* Choose the value to find */
 int target = 300;
 
-/* Where the result will be saved */
+/* Declare a variable for the result */
 int index;
 
 for (index = 0; index < size; index = index + 1) {
@@ -222,37 +219,41 @@ for (index = 0; index < size; index = index + 1) {
 }
 ```
 
-### Deleting data at a specific number
+### Deleting an item at a given index
 
 ```c
-/* Check number */
+pos = 1;
+
+/* Check the index against the number of items */
 if (pos >= 0 && pos < size) {
 
-        /* Shift data left */
+        /* Shift the items to the left */
         for (int i = pos + 1; i < size; i = i + 1) {
                 array[i - 1] = array[i];
         }
 
-        /* Decrease count */
+        /* Decrease the number of items */
         size = size - 1;
 }
 ```
 
-### Adding data to a specific number
+### Inserting an item at a given index
 
 ```c
-/* Check number */
+pos = 1;
+
+/* Check the index, size, and capacity */
 if (pos >= 0 && pos <= size && size < array_capacity) {
 
-        /* Shift data right */
+        /* Shift the items to the right */
         for (int i = size - 1; i >= pos; i = i - 1) {
                 array[i + 1] = array[i];
         }
 
-        /* Save data */
-        array[pos] = 600;
+        /* Store the new item */
+        array[pos] = 250;
 
-        /* Increase count */
+        /* Increase the number of items */
         size = size + 1;
 }
 ```
