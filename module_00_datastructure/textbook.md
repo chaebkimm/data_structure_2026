@@ -1,6 +1,6 @@
-# Chapter 0. How to Store Data Smartly
+# Chapter 0. How to store data smartly
 
-## Thinking Logically
+## Thinking logically
 
 ### A social media app
 
@@ -22,9 +22,9 @@ Replies appear under the comment they respond to. To make them easy to find, we 
 
 ### How should we store follower information?
 
-Your profile shows both the people you follow and the people who follow you. Suppose we store only a list of the people each user follows. To find your followers, the app would have to check every user's list to see whether you are on it.
+Your profile shows both the people you follow and the people who follow you. Suppose we store only a list of the people each user follows. To find your followers, the app would have to check every user’s list to see whether you are on it.
 
-We can save that work by keeping both lists for each user. When you follow Mina, the app adds Mina to the list of people you follow and adds you to Mina's list of followers.
+We can save that work by keeping both lists for each user. When you follow Mina, the app adds Mina to the list of people you follow and adds you to Mina’s list of followers.
 
 ### What does efficiency mean?
 
@@ -34,7 +34,7 @@ It could store your follower count and update it whenever someone follows or unf
 
 ### How do we measure work?
 
-To count your followers from the list, the app checks each entry once. With 10 followers, it checks 10 entries. With 1,000 followers, it checks 1,000 entries. The amount of work grows in proportion to the number of followers.
+To count your followers from the list, the app checks each item once. With 10 followers, it checks 10 items. With 1,000 followers, it checks 1,000 items. The amount of work grows in proportion to the number of followers.
 
 In general, we measure work by asking how it changes as the amount of data grows.
 
@@ -42,7 +42,7 @@ In general, we measure work by asking how it changes as the amount of data grows
 
 How much more storage do we need as the amount of data grows?
 
-To record *who* follows you, we need one entry per follower. The amount of storage required for the list grows in proportion to the number of followers.
+To record *who* follows you, we need one item per follower. The amount of storage required for the list grows in proportion to the number of followers.
 
 To record *how many* followers you have, we can use a single fixed-size integer. The integer uses the same amount of storage whether you have 10 followers or 1,000.
 
@@ -50,7 +50,11 @@ To record *how many* followers you have, we can use a single fixed-size integer.
 
 Let `n` be the number of followers you have. We use the word *cost* for either the work a task requires or the storage it uses. Big O notation gives an upper bound on how that cost grows as `n` increases.
 
-We write `O(n)` if the cost is at most a constant multiple of `n` for all sufficiently large values of `n`. Counting the followers on your list takes `O(n)` work. The list requires `O(n)` storage.
+We write `O(n)` if the cost is at most a constant multiple of `n` for all sufficiently large values of `n`.
+
+In plain terms, the constant multiple means we ignore how long a single check takes. Whether each check takes one step or five, the work still doubles when `n` doubles. *Sufficiently large* means we care about how the cost grows once there is a lot of data. With only a few followers, any approach is fast.
+
+Counting the followers on your list takes `O(n)` work. The list requires `O(n)` storage.
 
 We write `O(1)` if the cost stays within a fixed bound as `n` grows. Reading a stored follower count takes `O(1)` work, and the count itself requires `O(1)` storage. When someone follows or unfollows you, changing the count by one adds only `O(1)` work on top of updating the lists.
 
@@ -60,7 +64,9 @@ Both approaches store the same list of followers. If we keep just the list, the 
 
 If you have many followers and people view your profile often, storing one extra number saves the app a lot of repeated work.
 
-A chain of posts, a comment's list of replies, and a user's two lists with a stored follower count are all examples of a data structure, a way of organizing stored data for a task.
+### What is a data structure?
+
+A chain of posts, a comment’s list of replies, and a user’s two lists with a stored follower count are all examples of a data structure, a way of organizing stored data for a task.
 
 ## Glossary
 
@@ -82,12 +88,30 @@ A way to express an upper bound on how much work or storage a task needs as the 
 
 ### O(1)
 
-Pronounced "O of one." The cost stays within a fixed bound as `n`, the amount of data, grows.
+Pronounced “O of one.” The cost stays within a fixed bound as `n`, the amount of data, grows.
 
 ### O(n)
 
-Pronounced "O of n." For all sufficiently large values of `n`, the cost is at most a constant multiple of `n`, where `n` is the amount of data.
+Pronounced “O of n.” For all sufficiently large values of `n`, the cost is at most a constant multiple of `n`, where `n` is the amount of data.
 
 ### List
 
-An ordered collection of entries. Chapter 1 keeps the entries together in one place. Chapter 7 links each entry to the next.
+An ordered collection of items. Chapter 1 keeps the items together in one place. Chapter 7 links each item to the next.
+
+## Check your understanding
+
+Think about the social media app from this chapter.
+
+1. Mina’s post is first in the feed. Jun publishes a new post. Which post should the new one link to? Does the link in Mina’s post change?
+2. Jun starts following Mina. Which two lists should the app update? What happens to Mina’s stored follower count?
+3. Mina has 1,000 followers. Her profile is viewed three times. If the app counts her followers on each view, how many list items does it check in all? How many times would it read a stored count?
+4. For `n` followers, compare the two methods in question 3 using Big O notation. How much work does each take to display the count once? How much storage does each need?
+5. A comment shows “12 replies” even when the replies are hidden. How could the app show that number without counting the replies each time? When should it update the number?
+
+Answers
+
+1. Jun’s post goes first and links to Mina’s post. The link in Mina’s post stays the same.
+2. Add Mina to the list of people Jun follows and Jun to Mina’s list of followers. Increase Mina’s stored follower count by one.
+3. The app checks 1,000 items on each of three views, for a total of 3,000 checks. With a stored count, it reads one number per view, for a total of three reads.
+4. Counting from the list takes `O(n)` work per view. Reading the stored count takes `O(1)` work. Both methods use `O(n)` storage for the list. Storing the count adds one fixed-size integer, which takes `O(1)` extra storage.
+5. Store the number of direct replies with the comment. Add one when someone posts a direct reply and subtract one when someone deletes a direct reply.
