@@ -13,13 +13,6 @@ Data Security and Utilization Project Team, Ajou University
 4. [Feedback](#16-from-scanning-answers-to-posting-feedback)
 5. [Reflections](#19-what-students-valued-about-using-ai)
 
-<p>
-  <img src="ajou-data-structures-media/codex.png" width="124" alt="Codex">
-  <img src="ajou-data-structures-media/claude.png" width="132" alt="Claude">
-  <img src="ajou-data-structures-media/baze.png" width="102" alt="BAZE">
-  <img src="ajou-data-structures-media/gemini.png" width="132" alt="Gemini">
-</p>
-
 ---
 
 ## 3. The Data Structures course
@@ -62,10 +55,6 @@ In the web textbook, I kept the written explanations brief and used animations f
 
 ## 7. Array demonstration
 
-[![An array with five stored values and one unused slot. The first value is about to increase by one.](ajou-data-structures-media/array-preview.png)](ajou-data-structures-media/array.mov)
-
-[Watch the array demonstration · 7 seconds · MOV](ajou-data-structures-media/array.mov)
-
 **Why keep data together?** When every item needs the same operation, keeping the items together makes it easy to process them in order. Reserve enough slots in advance and fill them from left to right, leaving no gaps.
 
 **Add 1 to every item.** The animation visits the five stored values in turn. The sixth slot is unused.
@@ -81,10 +70,6 @@ In the web textbook, I kept the written explanations brief and used animations f
 
 > The rightmost leaf temporarily holds the keys 1, 2, and 3. Which key moves up when the leaf splits?
 
-[![A 2–3 tree with keys 1, 2, and 3 in the same leaf just before it splits.](ajou-data-structures-media/tree-preview.png)](ajou-data-structures-media/tree-split.mp4)
-
-[Watch the clip from the slide · 4 seconds](ajou-data-structures-media/tree-split.mp4) · [Watch the full insertion sequence · 49 seconds](ajou-data-structures-media/tree.mov)
-
 The middle key, **2**, becomes the new root. The left child holds 1 and the right child holds 3. The minimum, 1, is still in the leftmost leaf, now one level farther from the root.
 
 ---
@@ -95,11 +80,11 @@ The middle key, **2**, becomes the new root. The left child holds 1 and the righ
 
 | Contributor | Task |
 | --- | --- |
-| <img src="ajou-data-structures-media/instructor.png" width="21" alt=""> Instructor | Wrote the code and explanations |
-| <img src="ajou-data-structures-media/claude.png" width="84" alt="Claude"> | Checked for logical errors |
-| <img src="ajou-data-structures-media/gemini.png" width="84" alt="Gemini"> | Reviewed the material from a learner’s perspective |
-| <img src="ajou-data-structures-media/codex.png" width="84" alt="Codex"> | Translated between Korean and English and built the website |
-| <img src="ajou-data-structures-media/instructor.png" width="21" alt=""> Instructor | Reviewed the final content |
+| Instructor | Wrote the code and explanations |
+| Claude | Checked for logical errors |
+| Gemini | Reviewed the material from a learner’s perspective |
+| Codex | Translated between Korean and English and built the website |
+| Instructor | Reviewed the final content |
 
 ---
 
@@ -117,10 +102,6 @@ Students could chat with an AI teaching assistant about the course materials. Th
 
 ### Data Structures Chat demonstration
 
-<a href="ajou-data-structures-media/ai-tutor.mp4"><img src="ajou-data-structures-media/ai-tutor-preview.png" width="265" alt="The AI Tutor and Class Chats tabs in the Data Structures Chat app."></a>
-
-[Watch the app demonstration · 48 seconds](ajou-data-structures-media/ai-tutor.mp4) · The recording shortens the wait for responses.
-
 1. **Check a concept.** The user asks the AI tutor what parent and child nodes are in a tree.
 2. **Review feedback.** The app lists class chats for days 1–5. The user opens the day 3 discussion on parent and child nodes to review an answer and the tutor’s feedback.
 3. **Ask a follow-up question.** The tutor explains that a node can have several children, while each node except the root has exactly one parent. The user asks, “Why does the root have no parent?” The tutor explains that the root is the starting point of the tree.
@@ -130,8 +111,6 @@ Students could chat with an AI teaching assistant about the course materials. Th
 ## 12. Connecting the Ajou LLM chatbot to Ajou Bb
 
 I uploaded the course materials to the Ajou LLM chatbot and linked to it from Ajou Blackboard (Ajou Bb).
-
-![The Data Structures AI Tutor link and final exam review instructions on Ajou Bb.](ajou-data-structures-media/ajou-bb-tutor.png)
 
 **Data Structures AI Tutor (Ajou LLM)**
 
@@ -150,8 +129,6 @@ I uploaded the course materials to the Ajou LLM chatbot and linked to it from Aj
 > If you store the items at the front of the array without gaps, each item’s position in the list matches its array index. You can read item *i* directly. The number of stored items also tells you the index of the next free slot. Appending an item takes just one assignment, so it takes O(1) time. Heaps also …
 
 *The screenshot ends here.*
-
-![The original question and the visible part of the Ajou LLM response in Korean.](ajou-data-structures-media/tutor-chat.png)
 
 ---
 
@@ -212,8 +189,6 @@ You explained how stack operations relate to time complexity. Now describe, step
 **Why you received this score**
 
 You correctly explained that insertion starts by shifting items from the end. I deducted one point because you left out how to close the gap after deletion. Shift each following item one slot to the left.
-
-![Original Korean feedback sheet for the fictional midterm example.](ajou-data-structures-media/midterm-feedback.png)
 
 ---
 
