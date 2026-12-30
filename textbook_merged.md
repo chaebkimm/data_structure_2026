@@ -48,21 +48,16 @@ To record *how many* followers you have, we can use a single fixed-size integer.
 
 ### How do we express this growth?
 
-Let `n` be the number of followers you have. We use the word *cost* for either the work a task requires or the storage it uses. Big O notation gives an upper bound on how that cost grows as `n` increases.
+Let `n` be the number of followers. We use the word *cost* for either the work a task requires or the storage it uses.
 
-We write `O(n)` if the cost is at most a constant multiple of `n` for all sufficiently large values of `n`.
+**Big O notation** gives an upper bound on how that cost grows as `n` increases.
 
-In plain terms, the constant multiple means we ignore how long a single check takes. Whether each check takes one step or five, the work still doubles when `n` doubles. *Sufficiently large* means we care about how the cost grows once there is a lot of data. With only a few followers, any approach is fast.
-
-Counting the followers on your list takes `O(n)` work. The list requires `O(n)` storage.
-
-We write `O(1)` if the cost stays within a fixed bound as `n` grows. Reading a stored follower count takes `O(1)` work, and the count itself requires `O(1)` storage. When someone follows or unfollows you, changing the count by one adds only `O(1)` work on top of updating the lists.
+- **O(n)** means the cost is at most a constant multiple of `n` for all sufficiently large values of `n`.
+- **O(1)** means the cost stays within a fixed bound as `n` grows.
 
 ### How do we weigh work against storage?
 
-Both approaches store the same list of followers. If we keep just the list, the app does `O(n)` work each time it displays your follower count. If we also store the count, the app uses `O(1)` extra storage and does `O(1)` work to read it.
-
-If you have many followers and people view your profile often, storing one extra number saves the app a lot of repeated work.
+Storing a result can save work each time we reuse it. Weigh the total work saved against the extra storage needed.
 
 ### What is a data structure?
 
